@@ -12,30 +12,49 @@ export default {
                 serif: ['"Fraunces"', 'serif'],
             },
             colors: {
-                // Charcoal gelap ala perpustakaan tua
+                // Teks utama: charcoal modern
                 ink: {
-                    900: '#2e2a24',
+                    900: '#1F2937',
                 },
-                // Cokelat kayu kenari (walnut) - warna utama, ganti "wine" sebelumnya
+                // Hijau hutan (forest green) - warna aksen utama. Nama "wine" dipertahankan agar semua kelas lama tetap jalan.
                 wine: {
-                    50:  '#f4efec',
-                    100: '#e6d9d2',
-                    200: '#cbb3a5',
-                    300: '#ab8672',
-                    400: '#7c5445',
-                    500: '#5a382c',
-                    600: '#472c22',
-                    700: '#3e2723',
-                    800: '#2f1d1a',
-                    900: '#221512',
+                    50:  '#F1F7F4',
+                    100: '#E2ECE9', // soft mint (warna sekunder)
+                    200: '#C9DDC4',
+                    300: '#9CC495',
+                    400: '#6FA566',
+                    500: '#4A8340',
+                    600: '#3A6E33',
+                    700: '#2D5A27', // aksen tombol/link
+                    800: '#234A1F',
+                    900: '#183615',
+                    950: '#0F2410',
                 },
-                // Kuningan/brass tua sebagai aksen (voucher, badge)
+                // Hijau terang untuk sorotan di atas latar gelap (nama "gold" dipertahankan)
                 gold: {
-                    400: '#b08d57',
-                    500: '#8c6d3f',
+                    50:  '#F1F8EF',
+                    100: '#E0EFDC',
+                    200: '#C6E2C0',
+                    300: '#A9D6A1',
+                    400: '#8FC987',
+                    500: '#4F8F46',
+                    600: '#2D5A27',
                 },
-                // Krem perkamen sebagai warna latar
-                parchment: '#f5f5dc',
+                // Abu netral kehijauan menggantikan stone hangat
+                stone: {
+                    50:  '#F4F7F6',
+                    100: '#E8EFEC',
+                    200: '#D5E1DC',
+                    300: '#BCCBC5',
+                    400: '#8A9C96',
+                    500: '#5F6F6A',
+                    600: '#4B5A55',
+                    700: '#374541',
+                    800: '#1F2937',
+                    900: '#111827',
+                },
+                // Alabaster: latar halaman
+                parchment: '#F4F7F6',
             },
             boxShadow: {
                 card: '0 1px 2px rgba(46,42,36,0.08), 0 8px 24px -12px rgba(46,42,36,0.22)',
