@@ -49,6 +49,21 @@ class MidtransNotificationController extends Controller
             return response()->json(['message' => 'Payment order not found.'], 404);
         }
 
+        // Simpan metode pembayaran (gopay, bank_transfer, qris, dst.) untuk riwayat pembelian.
+        // Diambil langsung dari request karena validate() hanya mengembalikan field yang didaftarkan.
+        // Dibungkus try/catch supaya gagal menyimpan ini tidak mengganggu pemrosesan pembayaran.
+        $paymentType = $request->input('payment_type');
+        if (is_string($paymentType) && $paymentType !== '') {
+            try {
+                $paymentOrder->update(['payment_type' => $paymentType]);
+            } catch (Throwable $exception) {
+                Log::warning('Gagal menyimpan payment_type dari notifikasi Midtrans.', [
+                    'order_id' => $paymentOrder->order_id,
+                    'exception' => $exception,
+                ]);
+            }
+        }
+
         try {
             $fulfillment->applyStatus($paymentOrder, $notification);
         } catch (\InvalidArgumentException $exception) {

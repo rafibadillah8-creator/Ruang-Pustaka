@@ -1,32 +1,33 @@
-<!DOCTYPE html>
-<html lang="id">
+@extends('layouts.rp')
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Buat Voucher - Ruang Pustaka</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; }
-    </style>
-</head>
+@section('title', 'Buat Voucher - Ruang Pustaka')
+@section('own_skin', '1')
+@section('no_back', '1')
 
-<body class="bg-[#F8FAFC] text-[#0F172A] min-h-screen pb-16 antialiased">
+@section('nav_right')
+    @include('partials.admin-nav-right')
+@endsection
 
-    <nav class="border-b border-slate-200 bg-white px-6 py-4 flex justify-between items-center sticky top-0 z-50">
-        <a href="{{ url('/') }}" class="text-xl font-bold text-blue-600">Ruang Pustaka</a>
-        <a href="{{ route('admin.vouchers.index') }}" class="text-xs font-semibold text-slate-600 hover:text-blue-600 transition bg-white border border-slate-200 px-4 py-2.5 rounded-2xl shadow-sm">
-            ← Kembali
+@push('head')
+    <script>(function () { try { var t = localStorage.getItem('rp-theme'); if (!t) t = 'light'; document.documentElement.dataset.theme = t } catch (e) { } })()</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+@endpush
+
+@section('content')
+    <div class="max-w-3xl mx-auto px-6 py-8 space-y-6">
+        <a href="{{ route('admin.vouchers.index') }}" class="inline-flex items-center text-sm transition font-medium rp-back gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+            </svg>
+            Kembali ke Daftar Voucher
         </a>
-    </nav>
 
-    <main class="max-w-3xl mx-auto px-6 pt-8 pb-16 space-y-6">
-
-        <h1 class="text-xl font-bold text-slate-900">Buat Voucher Baru</h1>
+        <h1 class="text-2xl font-bold font-serif text-[var(--rp-ink)]">Buat Voucher Baru</h1>
 
         @if($errors->any())
-            <div class="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl">
+            <div class="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 text-sm px-4 py-3 rounded-xl">
                 <ul class="list-disc list-inside space-y-1">
                     @foreach($errors->all() as $error)
                         <li>{{ $error }}</li>
@@ -35,7 +36,7 @@
             </div>
         @endif
 
-        <form action="{{ route('admin.vouchers.store') }}" method="POST" class="bg-white border border-slate-100 rounded-3xl p-6 md:p-8 shadow-sm space-y-6">
+        <form action="{{ route('admin.vouchers.store') }}" method="POST" class="bg-[var(--rp-surface)] border border-[var(--rp-line)] rounded-3xl p-6 md:p-8 shadow-sm space-y-6">
             @csrf
 
             <div>
@@ -97,24 +98,25 @@
 
                 <div>
                     <label class="text-xs font-bold text-slate-800 uppercase tracking-wide">Tanggal Kadaluarsa</label>
-                    <input type="date" name="expires_at" value="{{ old('expires_at') }}"
+                    <input type="date" name="expires_at" id="expires_at" value="{{ old('expires_at') }}" min="{{ date('Y-m-d') }}"
                         class="mt-2 w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                     <p class="text-xs text-slate-400 mt-1">Kosongkan jika voucher tidak kadaluarsa.</p>
                 </div>
             </div>
 
-            <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
-                <a href="{{ route('admin.vouchers.index') }}" class="text-xs font-semibold text-slate-600 hover:text-slate-800 px-5 py-3 rounded-xl transition">
+            <div class="flex justify-end gap-3 pt-4 border-t border-[var(--rp-line)]">
+                <a href="{{ route('admin.vouchers.index') }}" class="text-xs font-semibold text-[var(--rp-soft)] hover:text-[var(--rp-ink)] px-5 py-3 rounded-xl transition">
                     Batal
                 </a>
-                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-6 py-3 rounded-xl shadow-sm transition cursor-pointer">
+                <button type="submit" class="bg-wine-700 hover:bg-wine-800 text-white text-xs font-semibold px-6 py-3 rounded-xl shadow-sm transition cursor-pointer">
                     Simpan Voucher
                 </button>
             </div>
         </form>
 
-    </main>
+    </div>
 
+    @push('scripts')
     <script>
         function toggleValueLabel() {
             const type = document.getElementById('type').value;
@@ -128,7 +130,20 @@
         // Jalankan saat halaman dimuat, untuk menjaga state saat validasi gagal
         toggleValueLabel();
         toggleBookList();
-    </script>
-</body>
 
-</html>
+        // Kunci tanggal agar tidak bisa memilih sebelum hari ini (mengikuti waktu lokal pengguna)
+        const expiresInput = document.getElementById('expires_at');
+        if (expiresInput) {
+            const today = new Date().toLocaleDateString('en-CA');
+            expiresInput.min = today;
+            expiresInput.addEventListener('change', function() {
+                if (this.value && this.value < today) {
+                    rpAlert('Tanggal kadaluarsa tidak boleh sebelum tanggal hari ini (' + today + ').', 'warning');
+                    this.value = '';
+                }
+            });
+        }
+    </script>
+    @endpush
+    @include('partials.rp-modal')
+@endsection

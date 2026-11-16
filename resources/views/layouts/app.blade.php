@@ -1,32 +1,38 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $title ?? 'Ruang Pustaka' }}</title>
+    <title>@hasSection('title')@yield('title')@else{{ $title ?? 'Ruang Pustaka' }}@endif</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        [x-cloak] { display: none !important; }
     </style>
-</head>
-<body class="bg-[#F8FAFC] text-[#1E293B] min-h-screen flex flex-col antialiased">
 
-    <!-- Container Utama Aplikasi -->
-    <div class="max-w-md mx-auto w-full bg-white min-h-screen shadow-2xl flex flex-col relative overflow-hidden border-x border-slate-100">
-        
+    {{-- Tambahan <head> per halaman (vite, font, script tema, dll.) --}}
+    @stack('head')
+    {{-- CSS tambahan per halaman --}}
+    @stack('styles')
+</head>
+<body class="bg-[#F8FAFC] text-[#1E293B] min-h-screen flex flex-col antialiased @yield('body_class')">
+
+    {{-- Halaman biasa: tampilan mobile (max-w-md). Halaman dengan @section('wide') : selebar layar. --}}
+    <div class="{{ View::hasSection('wide') ? 'max-w-none bg-transparent overflow-x-clip' : 'max-w-md bg-white shadow-2xl border-x border-slate-100 overflow-hidden' }} mx-auto w-full min-h-screen flex flex-col relative">
+
         <!-- Header Universal -->
         <header class="px-6 py-5 flex items-center justify-between border-b border-slate-100 bg-white/80 backdrop-blur-md sticky top-0 z-50">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden shadow-inner bg-purple-50">
-                    <img src="{{ asset('images/logo.png') }}" alt="Logo Ruang Pustaka" class="w-full h-full object-contain p-1">
+                    <img src="{{ asset('images/logo-tunas.svg') }}" alt="Logo Ruang Pustaka" class="w-full h-full object-contain p-1">
                 </div>
                 <div>
                     <h1 class="text-sm font-bold text-slate-800">Ruang Pustaka</h1>
                     <p class="text-[11px] text-slate-400">
                         @auth
-                            Halo, {{ Auth::user()->name }}
+                            Helo, {{ Auth::user()->name }}
                         @else
                             Jelajahi Buku Pilihan
                         @endauth
@@ -110,5 +116,7 @@
 
     </div>
 
+    {{-- Script tambahan per halaman --}}
+    @stack('scripts')
 </body>
 </html>

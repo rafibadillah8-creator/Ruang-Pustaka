@@ -9,12 +9,16 @@ use App\Models\Category;
 use App\Models\Voucher;
 use App\Models\Transaction;
 use App\Models\PaymentOrder;
+use App\Models\Review; // TAMBAHAN: Untuk mengakses model Review
 use Carbon\Carbon;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VoucherController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Middleware\ResolveBookSlug;
 
 /*
 |--------------------------------------------------------------------------
@@ -22,31 +26,41 @@ use App\Http\Controllers\CategoryController;
 |--------------------------------------------------------------------------
 */
 
-// 1. Halaman Utama (Admin langsung ke Dashboard, User/Tamu ke Welcome)
+// 1. Halaman Utama (Admin diarahkan ke Dashboard, User/Tamu ke Welcome)
 Route::get('/', function () {
-    if (Auth::check() && Auth::user()->email === 'rafibadillah8@gmail.com') {
-        $books = class_exists(Book::class) ? Book::with('categories')->latest()->paginate(10) : collect();
-        return view('admin.dashboard', compact('books'));
+    if (Auth::check() && Auth::user()->isAdmin()) {
+        return redirect()->route('admin.dashboard');
     }
 
     $popularBooks = class_exists(Book::class) ? Book::latest()->take(10)->get() : collect();
     $newBooks = class_exists(Book::class) ? Book::where('created_at', '>=', Carbon::now()->subHours(24))->latest()->get() : collect();
     $categories = class_exists(Category::class) ? Category::has('books')->with(['books' => fn($q) => $q->latest()])->get() : collect();
 
-    // Ambil satu voucher yang masih aktif & valid dipakai untuk ditampilkan di banner
-    $activeVoucher = class_exists(Voucher::class)
+    // 1. DATA DINAMIS STATISTIK (Dihitung dari database)
+    $totalBooks = class_exists(Book::class) ? Book::count() : 0;
+    $totalUsers = class_exists(User::class) ? User::count() : 0;
+
+    // 2. DATA DINAMIS TESTIMONI (2 Ulasan bintang 5 terbaru)
+    $testimonials = class_exists(Review::class) ? Review::where('rating', 5)->latest()->take(2)->get() : collect();
+
+    // Ambil SEMUA voucher yang masih aktif, belum expired, dan kuota pemakaiannya belum habis.
+    // Voucher pertama tampil di banner; jika lebih dari satu, view menampilkan tombol "Lihat semua voucher".
+    $activeVouchers = class_exists(Voucher::class)
         ? Voucher::where('is_active', true)
             ->where(function ($q) {
-                $q->whereNull('expires_at')->orWhere('expires_at', '>=', Carbon::now());
+                // whereDate: voucher yang "berlaku hingga" hari ini tetap valid sampai hari berakhir
+                $q->whereNull('expires_at')->orWhereDate('expires_at', '>=', Carbon::today());
             })
             ->where(function ($q) {
                 $q->whereNull('usage_limit')->orWhereColumn('used_count', '<', 'usage_limit');
             })
             ->latest()
-            ->first()
-        : null;
+            ->get()
+        : collect();
 
-    return view('welcome', compact('popularBooks', 'newBooks', 'categories', 'activeVoucher'));
+    $activeVoucher = $activeVouchers->first();
+
+    return view('welcome', compact('popularBooks', 'newBooks', 'categories', 'activeVoucher', 'activeVouchers', 'totalBooks', 'totalUsers', 'testimonials'));
 })->name('home');
 
 // 2. Autentikasi (Login, Register, Logout)
@@ -104,38 +118,14 @@ Route::post('/logout', function (Request $request) {
     return redirect('/');
 })->name('logout');
 
-// 2b. Profil User
-Route::get('/profile', function () {
-    if (!Auth::check()) {
-        return redirect()->route('login');
-    }
-    return view('profile.edit', ['user' => Auth::user()]);
-})->name('profile.edit');
-
-Route::put('/profile', function (Request $request) {
-    if (!Auth::check()) {
-        return redirect()->route('login');
-    }
-
-    $user = Auth::user();
-
-    $request->validate([
-        'name' => ['required', 'string', 'max:255'],
-        'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $user->id],
-        'password' => ['nullable', 'confirmed', 'min:8'],
-    ]);
-
-    $user->name = $request->name;
-    $user->email = $request->email;
-
-    if ($request->filled('password')) {
-        $user->password = bcrypt($request->password);
-    }
-
-    $user->save();
-
-    return redirect()->route('profile.edit')->with('success', 'Profil berhasil diperbarui!');
-})->name('profile.update');
+// 2b. Profil User (ditangani ProfileController)
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/foto', [ProfileController::class, 'updatePhoto'])->name('profile.photo');
+    Route::get('/profile/foto/{id}', [ProfileController::class, 'showPhoto'])->name('profile.photo.show');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+});
 
 // 2c. Daftar Buku Saya (Buku yang sudah dibeli / diakses user)
 Route::get('/my-books', function () {
@@ -154,11 +144,50 @@ Route::get('/my-books', function () {
         ->unique()
         ->values();
 
-    $books = class_exists(Book::class)
-        ? Book::whereIn('id', $bookIds)->latest()->get()
-        : collect();
+    $search = trim((string) request()->query('search', ''));
+    $selectedCategoryId = request()->query('category');
+    request()->validate([
+        'search' => ['nullable', 'string', 'max:100'],
+        'category' => ['nullable', 'integer', 'exists:categories,id'],
+    ]);
 
-    return view('user.bukusaya', compact('books'));
+    $ownedBooks = Book::whereIn('id', $bookIds);
+    $totalOwnedBooks = (clone $ownedBooks)->count();
+
+    $categories = Category::query()
+        ->whereIn('id', Book::whereIn('id', $bookIds)->select('category_id'))
+        ->orWhereHas('books', fn ($query) => $query->whereIn('books.id', $bookIds))
+        ->orderBy('name')
+        ->get();
+
+    $query = (clone $ownedBooks)->with(['categories', 'category']);
+
+    if ($selectedCategoryId) {
+        $query->where(function ($categoryQuery) use ($selectedCategoryId) {
+            $categoryQuery->where('category_id', $selectedCategoryId)
+                ->orWhereHas('categories', fn ($relatedCategories) => $relatedCategories->where('categories.id', $selectedCategoryId));
+        });
+    }
+
+    if ($search !== '') {
+        $query->where(function ($searchQuery) use ($search) {
+            $searchQuery->where('title', 'like', "%{$search}%")
+                ->orWhere('author', 'like', "%{$search}%")
+                ->orWhere('publisher', 'like', "%{$search}%");
+        });
+    }
+
+    $books = $query->latest()->paginate(18)->withQueryString();
+    $selectedCategory = $categories->firstWhere('id', (int) $selectedCategoryId);
+
+    return view('user.bukusaya', compact(
+        'books',
+        'categories',
+        'search',
+        'selectedCategory',
+        'selectedCategoryId',
+        'totalOwnedBooks'
+    ));
 })->name('books.myBooks');
 
 // Wishlist
@@ -170,16 +199,12 @@ Route::post('/books/{book}/reviews', [\App\Http\Controllers\ReviewController::cl
 Route::delete('/reviews/{id}', [\App\Http\Controllers\ReviewController::class, 'destroy'])->middleware('auth')->name('reviews.destroy');
 
 // 3. Admin Dashboard & Manajemen Buku
-Route::get('/admin/dashboard', function () {
-    if (!Auth::check() || Auth::user()->email !== 'rafibadillah8@gmail.com') {
-        return redirect()->route('home');
-    }
-    $books = class_exists(Book::class) ? Book::with('categories')->latest()->paginate(10) : collect();
-    return view('admin.dashboard', compact('books'));
-})->middleware(['auth', 'admin'])->name('admin.dashboard');
+Route::get('/admin/dashboard', [DashboardController::class, 'index'])
+    ->middleware(['auth', 'admin'])
+    ->name('admin.dashboard');
 
 Route::get('/admin/transactions', function () {
-    if (!Auth::check() || Auth::user()->email !== 'rafibadillah8@gmail.com') {
+    if (!Auth::check() || !Auth::user()->isAdmin()) {
         return redirect()->route('home');
     }
 
@@ -192,7 +217,7 @@ Route::get('/admin/transactions', function () {
 })->middleware(['auth', 'admin'])->name('admin.transactions.index');
 
 Route::get('/admin/transactions/export', function () {
-    if (!Auth::check() || Auth::user()->email !== 'rafibadillah8@gmail.com') {
+    if (!Auth::check() || !Auth::user()->isAdmin()) {
         return redirect()->route('home');
     }
     return app(\App\Http\Controllers\TransactionExportController::class)->exportPdf();
@@ -200,7 +225,7 @@ Route::get('/admin/transactions/export', function () {
 
 // Data grafik pendapatan bulanan (dipanggil otomatis oleh halaman Kelola Transaksi tiap beberapa detik)
 Route::get('/admin/transactions/chart-data', function (Request $request) {
-    if (!Auth::check() || Auth::user()->email !== 'rafibadillah8@gmail.com') {
+    if (!Auth::check() || !Auth::user()->isAdmin()) {
         return response()->json(['message' => 'Forbidden'], 403);
     }
 
@@ -231,6 +256,9 @@ Route::get('/admin/transactions/chart-data', function (Request $request) {
 
 // Rute Admin Grup (Kategori, JSON Data Buku, dan CRUD Buku Admin)
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/books', [BookController::class, 'adminIndex'])->name('books.index');
+    Route::get('/books/manage', [BookController::class, 'manage'])->name('books.manage');
+    Route::get('/users', [UserController::class, 'adminIndex'])->name('users.index');
     Route::get('/books/create', [BookController::class, 'create'])->name('books.create');
     Route::post('/books', [BookController::class, 'store'])->name('books.store');
     Route::get('/books/{id}/edit', [BookController::class, 'edit'])->name('books.edit');
@@ -244,7 +272,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
 // 3b. Admin - Manajemen Voucher
 Route::get('/admin/vouchers', function () {
-    if (!Auth::check() || Auth::user()->email !== 'rafibadillah8@gmail.com') {
+    if (!Auth::check() || !Auth::user()->isAdmin()) {
         return redirect()->route('home');
     }
     $vouchers = class_exists(Voucher::class) ? Voucher::latest()->paginate(10) : collect();
@@ -252,7 +280,7 @@ Route::get('/admin/vouchers', function () {
 })->middleware(['auth', 'admin'])->name('admin.vouchers.index');
 
 Route::get('/admin/vouchers/create', function () {
-    if (!Auth::check() || Auth::user()->email !== 'rafibadillah8@gmail.com') {
+    if (!Auth::check() || !Auth::user()->isAdmin()) {
         return redirect()->route('home');
     }
     $books = class_exists(Book::class) ? Book::all() : collect();
@@ -260,7 +288,7 @@ Route::get('/admin/vouchers/create', function () {
 })->middleware(['auth', 'admin'])->name('admin.vouchers.create');
 
 Route::post('/admin/vouchers', function (Request $request) {
-    if (!Auth::check() || Auth::user()->email !== 'rafibadillah8@gmail.com') {
+    if (!Auth::check() || !Auth::user()->isAdmin()) {
         return redirect()->route('home');
     }
 
@@ -271,15 +299,25 @@ Route::post('/admin/vouchers', function (Request $request) {
         'scope' => 'required|in:all,specific',
         'books' => 'nullable|array',
         'usage_limit' => 'nullable|integer|min:1',
-        'expires_at' => 'nullable|date',
+        'expires_at' => 'nullable|date|after_or_equal:today',
+    ], [
+        'expires_at.after_or_equal' => 'Tanggal kadaluarsa tidak boleh sebelum tanggal hari ini.',
     ]);
 
     $data = $request->except(['books']);
     $data['code'] = strtoupper($request->code);
     $data['is_active'] = true;
     $data['used_count'] = 0;
+    // Simpan akhir hari (23:59:59) agar voucher berlaku penuh sampai tanggal yang dipilih
+    if ($request->filled('expires_at')) {
+        $data['expires_at'] = Carbon::parse($request->expires_at)->endOfDay();
+    } else {
+        $data['expires_at'] = null;
+    }
 
     $voucher = Voucher::create($data);
+    $voucher->is_active = true;
+    $voucher->save();
 
     if ($request->scope === 'specific' && $request->has('books')) {
         $voucher->books()->sync($request->books);
@@ -289,7 +327,7 @@ Route::post('/admin/vouchers', function (Request $request) {
 })->middleware(['auth', 'admin'])->name('admin.vouchers.store');
 
 Route::get('/admin/vouchers/{id}/edit', function ($id) {
-    if (!Auth::check() || Auth::user()->email !== 'rafibadillah8@gmail.com') {
+    if (!Auth::check() || !Auth::user()->isAdmin()) {
         return redirect()->route('home');
     }
     $voucher = Voucher::with('books')->findOrFail($id);
@@ -298,7 +336,7 @@ Route::get('/admin/vouchers/{id}/edit', function ($id) {
 })->middleware(['auth', 'admin'])->name('admin.vouchers.edit');
 
 Route::put('/admin/vouchers/{id}', function (Request $request, $id) {
-    if (!Auth::check() || Auth::user()->email !== 'rafibadillah8@gmail.com') {
+    if (!Auth::check() || !Auth::user()->isAdmin()) {
         return redirect()->route('home');
     }
 
@@ -311,14 +349,31 @@ Route::put('/admin/vouchers/{id}', function (Request $request, $id) {
         'scope' => 'required|in:all,specific',
         'books' => 'nullable|array',
         'usage_limit' => 'nullable|integer|min:1',
-        'expires_at' => 'nullable|date',
+        'expires_at' => [
+            'nullable',
+            'date',
+            function ($attribute, $value, $fail) use ($voucher) {
+                $original = $voucher->expires_at?->format('Y-m-d');
+                if ($value !== $original && Carbon::parse($value)->lt(Carbon::today())) {
+                    $fail('Tanggal kadaluarsa tidak boleh sebelum tanggal hari ini.');
+                }
+            },
+        ],
     ]);
 
     $data = $request->except(['books']);
     $data['code'] = strtoupper($request->code);
     $data['is_active'] = $request->boolean('is_active');
+    // Simpan akhir hari (23:59:59) agar voucher berlaku penuh sampai tanggal yang dipilih
+    if ($request->filled('expires_at')) {
+        $data['expires_at'] = Carbon::parse($request->expires_at)->endOfDay();
+    } else {
+        $data['expires_at'] = null;
+    }
 
     $voucher->update($data);
+    $voucher->is_active = $request->boolean('is_active');
+    $voucher->save();
 
     if ($request->scope === 'specific') {
         $voucher->books()->sync($request->books ?? []);
@@ -330,7 +385,7 @@ Route::put('/admin/vouchers/{id}', function (Request $request, $id) {
 })->middleware(['auth', 'admin'])->name('admin.vouchers.update');
 
 Route::delete('/admin/vouchers/{id}', function ($id) {
-    if (!Auth::check() || Auth::user()->email !== 'rafibadillah8@gmail.com') {
+    if (!Auth::check() || !Auth::user()->isAdmin()) {
         return redirect()->route('home');
     }
     $voucher = Voucher::findOrFail($id);
@@ -346,25 +401,42 @@ Route::get('/books', [BookController::class, 'index'])->name('books.index');
 // Rute JSON untuk autocomplete search bar di navbar
 Route::get('/books/search-suggestions', [BookController::class, 'searchSuggestions'])->name('books.searchSuggestions');
 
-// Rute ambil Snap Token Midtrans (dipanggil AJAX sebelum popup pembayaran muncul)
+// Cover & PDF yang disimpan di database (tabel book_files)
+Route::get('/books/{id}/cover', [BookController::class, 'cover'])->name('books.cover');
+Route::get('/books/{id}/pdf', [BookController::class, 'pdf'])->name('books.pdf');
+
+// ---------------------------------------------------------------------------
+// Pembayaran Midtrans (semua ditangani PaymentController)
+// ---------------------------------------------------------------------------
+
+// Ambil Snap Token Midtrans (dipanggil AJAX sebelum popup pembayaran muncul)
 Route::post('/books/{id}/snap-token', [PaymentController::class, 'getSnapToken'])->middleware('auth')->name('payment.snapToken');
 
-// Rute callback dari Midtrans setelah pembayaran selesai (finish/unfinish/error)
+// Batalkan pesanan pending saat popup Snap ditutup sebelum memilih metode bayar
+Route::post('/books/{id}/payment/cancel', [PaymentController::class, 'cancelPendingOrder'])->middleware('auth')->name('payment.cancel');
+
+// Cek status pembayaran ke Midtrans (untuk pembayaran yang lunas setelah popup ditutup)
+Route::post('/books/{id}/check-payment', [PaymentController::class, 'checkPayment'])->middleware('auth')->name('books.checkPayment');
+
+// Callback redirect dari Midtrans setelah pembayaran selesai (finish/unfinish/error)
 Route::get('/books/{id}/payment-callback', [PaymentController::class, 'paymentCallback'])->name('payment.callback');
 
 // Rute parameter dinamis diletakkan di bawah rute statis seperti /books/search-suggestions
-Route::get('/books/{id}', [BookController::class, 'show'])->name('books.show');
+// {id} di sini boleh berisi slug (mis. atomic-habit) atau ID lama; ResolveBookSlug mengubahnya jadi ID untuk controller.
+Route::get('/books/{id}', [BookController::class, 'show'])
+    ->middleware(ResolveBookSlug::class . ':books.show')
+    ->name('books.show');
 
 // Rute Proses Pembelian / Akses Instan Buku
 Route::post('/books/{id}/buy', [BookController::class, 'processBuy'])->middleware('auth')->name('books.processBuy');
 
-// Rute cek status pembayaran ke Midtrans (untuk pembayaran yang lunas setelah popup ditutup)
-Route::post('/books/{id}/check-payment', [BookController::class, 'checkPayment'])->middleware('auth')->name('books.checkPayment');
+// Rute klaim buku gratis (user konfirmasi dulu, lalu buku masuk ke "Buku Saya" tanpa payment gateway)
+Route::post('/books/{id}/claim', [BookController::class, 'claim'])->middleware('auth')->name('books.claim');
 
-// SEMENTARA - halaman diagnosa pembayaran. Hapus route ini kalau masalah sudah selesai.
-// Hanya aktif di environment "local" dan untuk user yang sedang login.
 // Rute Membaca E-Book Langsung di Website (Protected Reader)
-Route::get('/books/{id}/read', [UserController::class, 'readBook'])->name('books.read');
+Route::get('/books/{id}/read', [UserController::class, 'readBook'])
+    ->middleware(ResolveBookSlug::class . ':books.read')
+    ->name('books.read');
 
 // Rute Apply Kode Voucher (dipakai user di halaman detail buku)
-Route::post('/voucher/apply', [VoucherController::class, 'apply'])->name('voucher.apply'); 
+Route::post('/voucher/apply', [VoucherController::class, 'apply'])->name('voucher.apply');

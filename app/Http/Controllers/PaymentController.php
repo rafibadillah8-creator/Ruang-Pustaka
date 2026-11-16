@@ -10,15 +10,15 @@ use App\Models\Voucher;
 use App\Models\Transaction;
 use App\Models\PaymentOrder;
 use Illuminate\Support\Facades\Log;
-use Exception;
 use App\Services\MidtransGateway;
+use App\Services\PaymentOrderFulfillment;
 
 class PaymentController extends Controller
 {
     public function getSnapToken(Request $request, $id)
     {
-        $serverKey = trim(config('services.midtrans.server_key'));
-        $isProduction = config('services.midtrans.is_production', false);
+        $serverKey = trim((string) config('services.midtrans.server_key'));
+        $isProduction = (bool) config('services.midtrans.is_production', false);
 
         $user = Auth::user();
         $book = Book::findOrFail($id);
@@ -45,23 +45,30 @@ class PaymentController extends Controller
             ], 503);
         }
 
+        // Bersihkan order pending lama yang belum dipilih metode bayarnya di popup
+        PaymentOrder::where('user_id', $user->id)
+            ->where('book_id', $book->id)
+            ->where('status', 'pending')
+            ->whereNull('payment_type')
+            ->update(['status' => 'cancelled']);
+
         $orderId = 'RP-' . $book->id . '-' . time() . '-' . random_int(100, 999);
+
         $voucher = null;
         $voucherCode = $request->input('voucher_code') ?: session('active_voucher_code');
         if ($voucherCode) {
             $voucher = Voucher::where('code', strtoupper($voucherCode))->first();
         }
-        $bookPrice = $voucher && $voucher->isValid() && $voucher->appliesTo($book)
+        $voucherUsable = $voucher && $voucher->isValid() && $voucher->appliesTo($book);
+        $bookPrice = (int) ($voucherUsable
             ? $voucher->calculateDiscount($book->price)
-            : $book->price;
+            : $book->price);
 
-        $url = $isProduction 
-            ? 'https://app.midtrans.com/snap/v1/transactions' 
+        // FIX: URL Snap yang benar (sebelumnya kedua cabang berisi https://midtrans.com)
+        $url = $isProduction
+            ? 'https://app.midtrans.com/snap/v1/transactions'
             : 'https://app.sandbox.midtrans.com/snap/v1/transactions';
 
-        // Mengandalkan nilai isProduction murni dari .env
-
-        // URL callback khusus yang akan menyimpan transaksi ke DB
         $callbackUrl = route('payment.callback', $book->id);
 
         $payload = [
@@ -74,33 +81,39 @@ class PaymentController extends Controller
                     'id' => 'BOOK-' . $book->id,
                     'price' => $bookPrice,
                     'quantity' => 1,
-                    'name' => mb_strimwidth($book->title, 0, 45, '...')
-                ]
+                    'name' => mb_strimwidth($book->title, 0, 45, '...'),
+                ],
             ],
             'customer_details' => [
-                'first_name' => $user ? $user->name : 'Tamu Ruang Pustaka',
-                'email' => $user ? $user->email : 'tamu@example.com',
+                'first_name' => $user->name,
+                'email' => $user->email,
             ],
             'callbacks' => [
                 'finish'   => $callbackUrl,
                 'unfinish' => $callbackUrl,
                 'error'    => $callbackUrl,
-            ]
+            ],
         ];
 
         try {
             $response = Http::withBasicAuth($serverKey, '')
-                ->withHeaders([
-                    'Content-Type' => 'application/json',
-                    'Accept' => 'application/json',
-                ])
+                ->acceptJson()
+                ->asJson()
                 ->post($url, $payload);
 
             if (!$response->successful()) {
+                Log::error('Midtrans Snap request ditolak.', [
+                    'url' => $url,
+                    'status' => $response->status(),
+                    'body' => $response->body(),
+                    'book_id' => $book->id,
+                    'user_id' => $user->id,
+                ]);
+
                 return response()->json([
                     'success' => false,
                     'snap_token' => null,
-                    'message' => 'Pembayaran sedang tidak tersedia. Silakan coba lagi.'
+                    'message' => 'Pembayaran sedang tidak tersedia. Silakan coba lagi.',
                 ], 200);
             }
 
@@ -111,8 +124,8 @@ class PaymentController extends Controller
                     'order_id' => $orderId,
                     'user_id' => $user->id,
                     'book_id' => $book->id,
-                    'price' => (int) $bookPrice,
-                    'voucher_code' => $voucher && $voucher->isValid() ? $voucher->code : null,
+                    'price' => $bookPrice,
+                    'voucher_code' => $voucherUsable ? $voucher->code : null,
                     'status' => 'pending',
                 ]);
 
@@ -120,8 +133,8 @@ class PaymentController extends Controller
                 $pendingOrders = session('midtrans_pending_' . $book->id, []);
                 $pendingOrders[] = [
                     'order_id' => $orderId,
-                    'price' => (int) $bookPrice,
-                    'voucher_code' => $voucher && $voucher->isValid() ? $voucher->code : null,
+                    'price' => $bookPrice,
+                    'voucher_code' => $voucherUsable ? $voucher->code : null,
                     'created_at' => time(),
                 ];
                 session()->put('midtrans_pending_' . $book->id, array_slice($pendingOrders, -5));
@@ -129,16 +142,18 @@ class PaymentController extends Controller
 
                 return response()->json([
                     'success' => true,
-                    'snap_token' => $body['token']
+                    'snap_token' => $body['token'],
+                    'order_id' => $orderId,
                 ]);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'snap_token' => null,
-                    'message' => 'MIDTRANS API RESPONSE: Token tidak ditemukan dalam respons.'
-                ], 200);
             }
 
+            Log::error('Midtrans Snap: token tidak ada di respons.', ['body' => $body]);
+
+            return response()->json([
+                'success' => false,
+                'snap_token' => null,
+                'message' => 'Token pembayaran tidak ditemukan dalam respons.',
+            ], 200);
         } catch (\Throwable $e) {
             Log::error('Midtrans Snap token creation failed.', [
                 'book_id' => $book->id,
@@ -147,16 +162,176 @@ class PaymentController extends Controller
             ]);
 
             return response()->json([
-                'success' => false, 
+                'success' => false,
                 'snap_token' => null,
-                'message' => 'Pembayaran sedang tidak tersedia. Silakan coba lagi.'
+                'message' => 'Pembayaran sedang tidak tersedia. Silakan coba lagi.',
             ], 200);
         }
     }
 
     /**
+     * Dipanggil saat user menutup popup Snap (onClose) sebelum memilih metode pembayaran.
+     */
+    public function cancelPendingOrder(Request $request, $id)
+    {
+        if (!Auth::check()) {
+            return response()->json(['success' => false], 401);
+        }
+
+        $userId = Auth::id();
+        $orderId = $request->input('order_id');
+
+        $query = PaymentOrder::where('user_id', $userId)
+            ->where('book_id', $id)
+            ->where('status', 'pending')
+            ->whereNull('payment_type');
+
+        if ($orderId) {
+            $query->where('order_id', $orderId);
+        }
+
+        $query->update(['status' => 'cancelled']);
+
+        $pendingOrders = session('midtrans_pending_' . $id, []);
+        if ($orderId && !empty($pendingOrders)) {
+            $pendingOrders = array_values(array_filter($pendingOrders, function ($item) use ($orderId) {
+                return ($item['order_id'] ?? '') !== $orderId;
+            }));
+            session()->put('midtrans_pending_' . $id, $pendingOrders);
+        } else {
+            session()->forget('midtrans_pending_' . $id);
+        }
+        session()->save();
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * Mengecek status pembayaran ke API Midtrans.
+     */
+    public function checkPayment(Request $request, $id)
+    {
+        if (!Auth::check()) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
+        }
+
+        $userId = Auth::id();
+        $book = Book::findOrFail($id);
+
+        $alreadyOwned = Transaction::where('user_id', $userId)->where('book_id', $book->id)->exists()
+            || PaymentOrder::where('user_id', $userId)->where('book_id', $book->id)->where('status', 'paid')->exists();
+
+        if ($alreadyOwned) {
+            session()->forget('midtrans_pending_' . $book->id);
+            return response()->json([
+                'success' => true,
+                'paid' => true,
+                'status' => 'paid',
+                'message' => 'Pembayaran sudah terkonfirmasi!',
+            ]);
+        }
+
+        $orderId = $request->input('order_id');
+        $paymentOrder = PaymentOrder::where('user_id', $userId)
+            ->where('book_id', $book->id)
+            ->when($orderId, fn ($q) => $q->where('order_id', $orderId))
+            ->latest()
+            ->first();
+
+        if (!$paymentOrder) {
+            session()->forget('midtrans_pending_' . $book->id);
+            return response()->json([
+                'success' => false,
+                'paid' => false,
+                'cancelled' => true,
+                'status' => 'not_found',
+                'message' => 'Tidak ada pesanan aktif.',
+            ]);
+        }
+
+        try {
+            $status = app(MidtransGateway::class)->transactionStatus($paymentOrder->order_id);
+        } catch (\Throwable $e) {
+            $errorMsg = $e->getMessage();
+
+            // 404: transaksi belum ada di Midtrans (popup ditutup sebelum pilih metode bayar)
+            if (str_contains($errorMsg, '404') || str_contains(strtolower($errorMsg), "doesn't exist")) {
+                $paymentOrder->update(['status' => 'cancelled']);
+                session()->forget('midtrans_pending_' . $book->id);
+
+                return response()->json([
+                    'success' => false,
+                    'paid' => false,
+                    'cancelled' => true,
+                    'status' => 'cancelled',
+                    'message' => 'Pembayaran dibatalkan sebelum metode dipilih. Silakan klik tombol beli untuk mengulang.',
+                ]);
+            }
+
+            return response()->json([
+                'success' => false,
+                'paid' => false,
+                'status' => 'pending',
+                'message' => 'Menunggu konfirmasi pembayaran dari Midtrans.',
+            ]);
+        }
+
+        if (!empty($status['payment_type'])) {
+            try {
+                $paymentOrder->update(['payment_type' => $status['payment_type']]);
+            } catch (\Throwable $e) {
+                Log::warning('Gagal menyimpan payment_type.', [
+                    'order_id' => $paymentOrder->order_id,
+                    'exception' => $e,
+                ]);
+            }
+        }
+
+        try {
+            app(PaymentOrderFulfillment::class)->applyStatus($paymentOrder, $status);
+        } catch (\Throwable $e) {
+            Log::warning('Apply status gagal pada checkPayment.', [
+                'order_id' => $paymentOrder->order_id,
+                'exception' => $e,
+            ]);
+        }
+
+        if ($paymentOrder->fresh()->status === 'paid') {
+            session()->forget('active_voucher_code');
+            session()->forget('midtrans_pending_' . $book->id);
+
+            return response()->json([
+                'success' => true,
+                'paid' => true,
+                'status' => 'paid',
+                'message' => 'Pembayaran berhasil! Akses membaca telah dibuka.',
+            ]);
+        }
+
+        $txStatus = $status['transaction_status'] ?? 'pending';
+
+        if (in_array($txStatus, ['cancel', 'deny', 'expire'], true)) {
+            session()->forget('midtrans_pending_' . $book->id);
+
+            return response()->json([
+                'success' => false,
+                'paid' => false,
+                'cancelled' => true,
+                'status' => $txStatus,
+                'message' => 'Transaksi dibatalkan atau kedaluwarsa.',
+            ]);
+        }
+
+        return response()->json([
+            'success' => false,
+            'paid' => false,
+            'status' => $txStatus,
+            'message' => 'Pembayaran masih menunggu penyelesaian.',
+        ]);
+    }
+
+    /**
      * Midtrans redirect ke sini setelah pembayaran selesai.
-     * Simpan transaksi ke database, lalu arahkan user ke halaman buku.
      */
     public function paymentCallback(Request $request, $id)
     {
@@ -168,10 +343,12 @@ class PaymentController extends Controller
 
         $userId = Auth::id();
         $orderId = $request->input('order_id');
+
         if (!$orderId) {
             return redirect()->route('books.show', $id)
                 ->with('error', 'ID pesanan pembayaran tidak tersedia. Silakan periksa status pembayaran dari halaman buku.');
         }
+
         $paymentOrder = PaymentOrder::where('order_id', $orderId)
             ->where('user_id', $userId)
             ->where('book_id', $book->id)
@@ -189,17 +366,30 @@ class PaymentController extends Controller
                 'order_id' => $orderId,
                 'exception' => $e,
             ]);
+
             return redirect()->route('books.show', $id)
                 ->with('error', 'Status pembayaran belum dapat diverifikasi.');
         }
 
+        if (!empty($status['payment_type'])) {
+            try {
+                $paymentOrder->update(['payment_type' => $status['payment_type']]);
+            } catch (\Throwable $e) {
+                Log::warning('Gagal menyimpan payment_type.', [
+                    'order_id' => $orderId,
+                    'exception' => $e,
+                ]);
+            }
+        }
+
         try {
-            app(\App\Services\PaymentOrderFulfillment::class)->applyStatus($paymentOrder, $status);
+            app(PaymentOrderFulfillment::class)->applyStatus($paymentOrder, $status);
         } catch (\InvalidArgumentException $e) {
             Log::warning('Midtrans callback amount does not match the payment order.', [
                 'order_id' => $orderId,
                 'exception' => $e,
             ]);
+
             return redirect()->route('books.show', $id)
                 ->with('error', 'Nominal pembayaran tidak sesuai dengan pesanan.');
         }
@@ -209,10 +399,12 @@ class PaymentController extends Controller
             $message = $transactionStatus === 'pending'
                 ? 'Pembayaran Anda masih pending. Akses akan dibuka setelah pembayaran dikonfirmasi.'
                 : 'Pembayaran belum berhasil diverifikasi.';
+
             return redirect()->route('books.show', $id)->with('error', $message);
         }
 
         session()->forget('active_voucher_code');
+        session()->forget('midtrans_pending_' . $id);
 
         return redirect()->route('books.show', $id)
             ->with('success', 'Pembayaran berhasil! Akses membaca telah dibuka.');

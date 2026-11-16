@@ -1,0 +1,19 @@
+<svg viewBox="0 0 100 100" width="512" height="512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  
+  <!-- Left Sprout Leaf Page -->
+  <path d="M50 78 C35 78 18 68 14 50 C11 38 17 26 26 21 C36 16 46 26 49 42 C49.8 46 50 62 50 78 Z" fill="#2D6A4F" stroke="#1B4332" stroke-width="2.8" stroke-linejoin="round"/>
+  <!-- Right Sprout Leaf Page -->
+  <path d="M50 78 C52 60 55 42 66 28 C74 18 84 21 86 33 C88 47 78 68 50 78 Z" fill="#52B788" stroke="#1B4332" stroke-width="2.8" stroke-linejoin="round"/>
+  <!-- Main Stem / Book Spine -->
+  <path d="M50 86 C50 78 49.5 54 50 24 C50 16 53 11 58 8 C57 14 54 18 50 24" stroke="#1B4332" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Upper Micro Sprout -->
+  <path d="M53 14 C56 10 63 9 65 13 C66 17 60 21 54 20 Z" fill="#74C69D" stroke="#1B4332" stroke-width="1.8"/>
+  <!-- Veins / Ebook Lines -->
+  <path d="M42 60 C36 57 28 56 22 58" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+  <path d="M44 48 C38 44 32 42 27 43" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+  <path d="M46 36 C42 32 37 30 33 30" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
+  <path d="M57 58 C64 55 72 55 78 58" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+  <path d="M56 46 C63 42 70 42 75 44" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+  <path d="M54 34 C60 30 66 30 70 32" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
+  <path d="M26 83 C36 87 44 88 50 88 C56 88 64 87 74 83" stroke="#2D6A4F" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

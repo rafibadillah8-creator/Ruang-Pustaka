@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
+use App\Models\BookFile;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\Voucher;
@@ -91,7 +92,47 @@ class BookController extends Controller
             $viewName = 'welcome';
         }
 
-        return view($viewName, compact('books', 'categories', 'activeVoucher'));
+        // ID buku yang sudah dimiliki user (dibeli atau diklaim gratis), untuk lencana & tombol "Baca" di katalog
+        $ownedIds = $this->ownedBookIds();
+
+        return view($viewName, compact('books', 'categories', 'activeVoucher', 'ownedIds'));
+    }
+
+    /**
+     * Halaman admin "Books" (tab Books di bottom nav).
+     * Memakai tampilan katalog 'books.index' (bottom nav admin sudah ada di dalamnya),
+     * dengan data yang sama persis dengan index(): pencarian, filter kategori, urutan, dan daftar kategori.
+     */
+    public function adminIndex(Request $request)
+    {
+        return view('books.index', $this->index($request)->getData());
+    }
+
+    /**
+     * Halaman admin "Manage" (tab Manage di bottom nav): daftar buku dengan tombol Edit dan Hapus.
+     */
+    public function manage(Request $request)
+    {
+        $q = trim((string) $request->query('q', ''));
+
+        $books = Book::query()
+            ->with('categories')
+            ->when($q !== '', function ($query) use ($q) {
+                $query->where(function ($w) use ($q) {
+                    $w->where('title', 'like', "%{$q}%")
+                      ->orWhere('author', 'like', "%{$q}%")
+                      ->orWhere('publisher', 'like', "%{$q}%");
+                });
+            })
+            ->latest()
+            ->paginate(5)
+            ->withQueryString();
+
+        return view('books.manage', [
+            'books' => $books,
+            'q'     => $q,
+            'total' => Book::count(),
+        ]);
     }
 
     public function searchSuggestions(Request $request)
@@ -113,15 +154,14 @@ class BookController extends Controller
             ->take(6)
             ->get()
             ->map(function ($book) {
-                $cover = $book->cover_image && $book->cover_image !== 'default_cover.jpg'
-                    ? asset('storage/' . $book->cover_image)
-                    : asset('images/default_cover.jpg');
+                // cover_url (accessor di model Book) otomatis menangani path lokal maupun link luar
+                $cover = $book->cover_url;
 
                 return [
                     'id'     => $book->id,
                     'title'  => $book->title,
                     'author' => $book->author,
-                    'url'    => route('books.show', $book->id),
+                    'url'    => route('books.show', $book->url_key),
                     'cover'  => $cover,
                 ];
             });
@@ -148,24 +188,39 @@ class BookController extends Controller
             'category_ids'   => 'nullable|array',
             'category_ids.*' => 'exists:categories,id',
             'cover_image'    => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'cover_url'      => 'nullable|url|max:255',
             'file_pdf'       => 'nullable|file|mimes:pdf|max:10240',
+            'pdf_url'        => 'nullable|url|max:255',
         ]);
 
-        if ($request->hasFile('cover_image')) {
-            $validated['cover_image'] = $request->file('cover_image')->store('covers', 'public');
+        // File upload disimpan di tabel book_files (MySQL), bukan di folder storage.
+        // Kolom cover_image / file_path diisi penanda 'db'.
+        $coverFile = $request->file('cover_image');
+        $pdfFile   = $request->file('file_pdf');
+
+        // Cover: upload file > link URL > default
+        if ($coverFile) {
+            $validated['cover_image'] = 'db';
+        } elseif ($request->filled('cover_url')) {
+            $validated['cover_image'] = $request->input('cover_url');
         } else {
             $validated['cover_image'] = 'default_cover.jpg';
         }
 
-        if ($request->hasFile('file_pdf')) {
-            $validated['file_path'] = $request->file('file_pdf')->store('books', 'public');
-        } elseif (!isset($validated['file_path'])) {
+        // PDF: upload file > link URL > kosong
+        if ($pdfFile) {
+            $validated['file_path'] = 'db';
+        } elseif ($request->filled('pdf_url')) {
+            $validated['file_path'] = $request->input('pdf_url');
+        } else {
             $validated['file_path'] = '';
         }
 
-        $bookData = collect($validated)->except(['categories', 'category_ids', 'file_pdf'])->toArray();
+        $bookData = collect($validated)
+            ->except(['categories', 'category_ids', 'file_pdf', 'cover_url', 'pdf_url'])
+            ->toArray();
         $categoryIds = $request->input('category_ids', $request->input('categories', []));
-        
+
         if (!empty($categoryIds)) {
             $bookData['category_id'] = $categoryIds[0];
         } else {
@@ -178,11 +233,14 @@ class BookController extends Controller
 
         $book = Book::create($bookData);
 
+        $this->saveDbFile($book, 'cover', $coverFile);
+        $this->saveDbFile($book, 'pdf', $pdfFile);
+
         if (!empty($categoryIds)) {
             $book->categories()->sync($categoryIds);
         }
 
-        return redirect()->route('admin.dashboard')->with('success', 'Buku baru berhasil ditambahkan!');
+        return redirect()->route('admin.books.manage')->with('success', 'Buku baru berhasil ditambahkan!');
     }
 
     public function show(Request $request, $id)
@@ -197,18 +255,8 @@ class BookController extends Controller
         if ($isAdmin) {
             $isPurchased = true;
         } elseif (auth()->check()) {
-            $userId = auth()->id();
-            $isPurchased = Transaction::where('user_id', $userId)
-                ->where('book_id', $book->id)
-                ->exists()
-                || PaymentOrder::where('user_id', $userId)
-                    ->where('book_id', $book->id)
-                    ->where('status', 'paid')
-                    ->exists();
-        }
-
-        if (isset($book->price) && $book->price == 0) {
-            $isPurchased = true;
+            // Buku gratis TIDAK lagi otomatis terbuka: user harus mengklaim dulu lewat claim().
+            $isPurchased = $this->userOwnsBook(auth()->id(), $book->id);
         }
 
         $pendingPaymentOrderId = !$isPurchased && auth()->check()
@@ -275,25 +323,39 @@ class BookController extends Controller
             'category_ids'   => 'nullable|array',
             'category_ids.*' => 'exists:categories,id',
             'cover_image'    => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'cover_url'      => 'nullable|url|max:255',
             'file_pdf'       => 'nullable|file|mimes:pdf|max:10240',
+            'pdf_url'        => 'nullable|url|max:255',
         ]);
 
-        if ($request->hasFile('cover_image')) {
-            if ($book->cover_image && $book->cover_image !== 'default_cover.jpg' && Storage::disk('public')->exists($book->cover_image)) {
-                Storage::disk('public')->delete($book->cover_image);
-            }
-            $validated['cover_image'] = $request->file('cover_image')->store('covers', 'public');
+        $coverFile = $request->file('cover_image');
+        $pdfFile   = $request->file('file_pdf');
+
+        if ($coverFile) {
+            $this->deleteLocalFile($book->cover_image);
+            $validated['cover_image'] = 'db';
+        } elseif ($request->filled('cover_url')) {
+            $this->deleteLocalFile($book->cover_image);
+            $book->files()->where('type', 'cover')->delete();
+            $validated['cover_image'] = $request->input('cover_url');
         }
 
-        if ($request->hasFile('file_pdf')) {
-            if ($book->file_path && Storage::disk('public')->exists($book->file_path)) {
-                Storage::disk('public')->delete($book->file_path);
-            }
-            $validated['file_path'] = $request->file('file_pdf')->store('books', 'public');
+        if ($pdfFile) {
+            $this->deleteLocalFile($book->file_path);
+            $validated['file_path'] = 'db';
+        } elseif ($request->filled('pdf_url')) {
+            $this->deleteLocalFile($book->file_path);
+            $book->files()->where('type', 'pdf')->delete();
+            $validated['file_path'] = $request->input('pdf_url');
         }
 
-        $bookData = collect($validated)->except(['categories', 'category_ids', 'file_pdf'])->toArray();
+        $bookData = collect($validated)
+            ->except(['categories', 'category_ids', 'file_pdf', 'cover_url', 'pdf_url'])
+            ->toArray();
         $book->update($bookData);
+
+        $this->saveDbFile($book, 'cover', $coverFile);
+        $this->saveDbFile($book, 'pdf', $pdfFile);
 
         $categoryIds = $request->input('category_ids', $request->input('categories', []));
         if (!empty($categoryIds)) {
@@ -309,25 +371,151 @@ class BookController extends Controller
             ]);
         }
 
-        return redirect()->route('admin.dashboard')->with('success', 'Data buku berhasil diperbarui!');
+        return redirect()->route('admin.books.manage')->with('success', 'Data buku berhasil diperbarui!');
     }
 
     public function destroy($id)
     {
         $book = Book::findOrFail($id);
 
-        if ($book->cover_image && $book->cover_image !== 'default_cover.jpg' && Storage::disk('public')->exists($book->cover_image)) {
-            Storage::disk('public')->delete($book->cover_image);
-        }
-
-        if ($book->file_path && Storage::disk('public')->exists($book->file_path)) {
-            Storage::disk('public')->delete($book->file_path);
-        }
+        // File lama yang masih di storage ikut dihapus.
+        // File di database (book_files) terhapus otomatis lewat cascadeOnDelete.
+        $this->deleteLocalFile($book->cover_image);
+        $this->deleteLocalFile($book->file_path);
 
         $book->categories()->detach();
         $book->delete();
 
-        return redirect()->route('admin.dashboard')->with('success', 'Buku berhasil dihapus!');
+        return redirect()->route('admin.books.manage')->with('success', 'Buku berhasil dihapus!');
+    }
+
+    /**
+     * Tampilkan cover yang disimpan di database.
+     */
+    public function cover($id)
+    {
+        $file = BookFile::where('book_id', $id)->where('type', 'cover')->firstOrFail();
+
+        return response($file->data, 200, [
+            'Content-Type'  => $file->mime,
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
+    }
+
+    /**
+     * Tampilkan PDF yang disimpan di database.
+     * Aturan aksesnya sama dengan show(): admin, atau sudah memiliki buku (dibeli / diklaim gratis).
+     */
+    public function pdf($id)
+    {
+        $book = Book::findOrFail($id);
+        $user = auth()->user();
+
+        $allowed = $user && ($user->isAdmin() || $this->userOwnsBook($user->id, $book->id));
+        abort_unless($allowed, 403);
+
+        $file = BookFile::where('book_id', $book->id)->where('type', 'pdf')->firstOrFail();
+
+        return response($file->data, 200, [
+            'Content-Type'        => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . ($file->original_name ?: 'book.pdf') . '"',
+        ]);
+    }
+
+    /**
+     * Klaim buku gratis: user harus konfirmasi dulu, lalu buku masuk ke "Buku Saya".
+     * Tanpa payment gateway. Hanya berlaku untuk buku berharga 0.
+     */
+    public function claim(Request $request, $id)
+    {
+        $book = Book::findOrFail($id);
+        $userId = auth()->id();
+
+        // Buku berbayar tidak boleh diklaim lewat endpoint ini
+        if ((float) $book->price > 0) {
+            abort(403, 'Buku ini berbayar dan tidak dapat diklaim gratis.');
+        }
+
+        if (!$this->userOwnsBook($userId, $book->id)) {
+            PaymentOrder::create([
+                'order_id'     => 'FREE-' . $book->id . '-' . now()->format('YmdHisv') . '-' . random_int(100000, 999999),
+                'user_id'      => $userId,
+                'book_id'      => $book->id,
+                'price'        => 0,
+                'voucher_code' => null,
+                'status'       => 'paid',
+            ]);
+        }
+
+        return redirect()->route('books.show', $book->url_key)
+            ->with('success', 'Buku berhasil ditambahkan ke Daftar Buku Saya.');
+    }
+
+    /**
+     * Apakah user sudah memiliki buku (transaksi tercatat atau pesanan berstatus paid).
+     */
+    private function userOwnsBook($userId, $bookId): bool
+    {
+        if (!$userId) {
+            return false;
+        }
+
+        return Transaction::where('user_id', $userId)->where('book_id', $bookId)->exists()
+            || PaymentOrder::where('user_id', $userId)
+                ->where('book_id', $bookId)
+                ->where('status', 'paid')
+                ->exists();
+    }
+
+    /**
+     * Daftar ID buku yang dimiliki user yang sedang login.
+     */
+    private function ownedBookIds(): array
+    {
+        if (!auth()->check()) {
+            return [];
+        }
+
+        $userId = auth()->id();
+
+        return Transaction::where('user_id', $userId)->pluck('book_id')
+            ->merge(
+                PaymentOrder::where('user_id', $userId)->where('status', 'paid')->pluck('book_id')
+            )
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Simpan isi file upload ke tabel book_files (menggantikan file lama bertipe sama).
+     */
+    private function saveDbFile(Book $book, string $type, $file): void
+    {
+        if (!$file) {
+            return;
+        }
+
+        $book->files()->where('type', $type)->delete();
+        $book->files()->create([
+            'type'          => $type,
+            'mime'          => $file->getMimeType(),
+            'original_name' => $file->getClientOriginalName(),
+            'data'          => file_get_contents($file->getRealPath()),
+        ]);
+    }
+
+    /**
+     * Hapus file dari storage/app/public hanya jika path-nya lokal.
+     * Link luar (http/https), penanda 'db', dan default cover diabaikan.
+     */
+    private function deleteLocalFile(?string $path): void
+    {
+        if (!$path || $path === 'default_cover.jpg' || $path === 'db' || preg_match('#^https?://#i', $path)) {
+            return;
+        }
+
+        Storage::disk('public')->delete($path);
     }
 
     public function processBuy(Request $request, $id)
@@ -420,7 +608,7 @@ class BookController extends Controller
                 ], 200);
             }
 
-            return redirect()->route('books.show', $id)->with('info', 'Anda sudah membeli buku ini sebelumnya.');
+            return redirect()->route('books.show', $book->url_key)->with('info', 'Anda sudah membeli buku ini sebelumnya.');
         }
 
         if ($request->wantsJson()) {
@@ -516,7 +704,7 @@ class BookController extends Controller
             ], 400);
         }
 
-        return redirect()->route('books.show', $id)
+        return redirect()->route('books.show', $book->url_key)
             ->with('error', 'Permintaan tidak valid. Gunakan tombol Beli yang tersedia.');
     }
 
@@ -577,15 +765,20 @@ class BookController extends Controller
                 'exception' => $e,
             ]);
 
-            $message = preg_match("/transaction (doesn't|does not) exist/i", $e->getMessage())
-                ? 'Order tidak ditemukan oleh akun Midtrans yang dipakai aplikasi. Cocokkan Merchant ID serta pasangan Sandbox Client Key dan Server Key dengan akun transaksi. Jangan bayar lagi.'
-                : 'Status pembayaran belum dapat diverifikasi ke Midtrans. Pastikan akun Sandbox yang digunakan sama dengan akun transaksi.';
+            if (preg_match("/transaction (doesn't|does not) exist/i", $e->getMessage())) {
+                return response()->json([
+                    'success' => false,
+                    'pending' => true,
+                    'status_unavailable' => false,
+                    'message' => 'Transaksi belum muncul di Status API Midtrans. Selesaikan pembayaran pada popup Midtrans; status akan diperiksa ulang. Jangan bayar lagi.'
+                ]);
+            }
 
             return response()->json([
                 'success' => false,
                 'pending' => false,
                 'status_unavailable' => true,
-                'message' => $message
+                'message' => 'Status pembayaran belum dapat diverifikasi ke Midtrans. Periksa koneksi dan konfigurasi akun Sandbox.'
             ], 503);
         }
 

@@ -4,6 +4,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Sembunyikan scrollbar bawaan browser agar tampilan web full screen */
+html, body {
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE dan Edge */
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Edge, Opera */
+}
+
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 

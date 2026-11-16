@@ -20,15 +20,20 @@ class VoucherController extends Controller
         $book = Book::findOrFail($request->book_id);
         $user = auth()->user();
 
-        $alreadyPurchased = Transaction::where('user_id', $user->id)
-            ->where('title', $book->title)
-            ->exists();
+        if ($user) {
+            $alreadyPurchased = Transaction::where('user_id', $user->id)
+                ->where(function ($query) use ($book) {
+                    $query->where('book_id', $book->id)
+                          ->orWhere('title', $book->title);
+                })
+                ->exists();
 
-        if ($alreadyPurchased) {
-            return response()->json([
-                'success' => false, 
-                'message' => 'Kamu sudah membeli buku ini sebelumnya. Silakan baca langsung!'
-            ], 422);
+            if ($alreadyPurchased) {
+                return response()->json([
+                    'success' => false, 
+                    'message' => 'Kamu sudah membeli buku ini sebelumnya. Silakan baca langsung!'
+                ], 422);
+            }
         }
 
         if (!$voucher) {

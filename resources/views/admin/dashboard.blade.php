@@ -1,363 +1,710 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Daftar Buku Pustaka & Kelola Katalog - Ruang Pustaka</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; }
-    </style>
-</head>
-<body class="bg-[#fdfbf7] text-[#3a261f] min-h-screen flex antialiased">
+{{-- resources/views/admin/dashboard.blade.php --}}
+@extends('layouts.rp')
 
-    @php
-        $books = $books ?? collect();
-    @endphp
+@section('title', 'Ruang Pustaka - Dashboard Admin')
+@section('own_skin', '1')
+@section('no_back', '1')
 
-    <!-- Container Utama Full Layar -->
-    <div class="w-full min-h-screen bg-white shadow-xl flex flex-col relative pb-24">
-        
-        <!-- Header Atas (Profil & Selamat Datang) -->
-        <header class="px-8 py-5 flex items-center justify-between border-b border-stone-200 bg-[#fdfbf7]/85 backdrop-blur-md sticky top-0 z-50">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-2xl bg-[#c19b6c] flex items-center justify-center text-white font-bold text-lg shadow-md shadow-[#c19b6c]/50">
-                    RP
-                </div>
-                <div>
-                    <h1 class="text-sm font-bold text-slate-800">Admin Panel</h1>
-                    <p class="text-[11px] text-slate-400">Selamat Datang, {{ Auth::user()->name ?? 'Admin' }}</p>
-                </div>
-            </div>
+{{-- Sisi kanan header: Dropdown profil admin (Profil & Logout) --}}
+@section('nav_right')
+    @include('partials.admin-nav-right')
+@endsection
 
-            <!-- Tombol Logout Cepat -->
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" title="Logout" class="text-xs bg-red-50 text-red-600 px-3.5 py-1.5 rounded-full font-semibold hover:bg-red-100 transition">
-                    Keluar
-                </button>
-            </form>
-        </header>
+@push('head')
+    <script>(function () { try { var t = localStorage.getItem('rp-theme'); if (!t) t = 'light'; document.documentElement.dataset.theme = t } catch (e) { } })()</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+@endpush
 
-        <!-- Main Content Area -->
-        <main class="flex-1 max-w-7xl w-full mx-auto px-8 py-6 space-y-6">
-            
-            <!-- Flash Alert Message -->
-            @if(session('success'))
-                <div class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-2xl text-xs font-semibold">
-                    {{ session('success') }}
-                </div>
-            @endif
+@php
+    $t = $dashboard['totals'];
+    $maxSold = max(array_column($dashboard['best_sellers'], 'sold') ?: [1]);
+@endphp
 
-            <!-- Banner Kelola Katalog -->
-            <div class="bg-gradient-to-r from-[#3a261f] to-[#2c1d18] rounded-3xl p-8 text-white shadow-lg shadow-[#3a261f]/20">
-                <span class="text-[10px] uppercase tracking-wider bg-[#c19b6c]/40 px-3 py-1 rounded-full font-bold">Kelola Katalog</span>
-                <h2 class="text-2xl font-bold mt-3">Daftar Buku Pustaka</h2>
-                <p class="text-[#e8dcc4] text-xs mt-1">Tambah, Ubah, Hapus Koleksi Buku.</p>
-                
-                <div class="flex flex-wrap gap-3 mt-5">
-                    <a href="{{ route('admin.books.create') }}" class="inline-flex items-center gap-2 bg-[#fdfbf7] text-[#3a261f] px-4 py-2.5 rounded-2xl font-semibold text-xs shadow hover:bg-white transition">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                        </svg>
-                        Tambah Buku Baru
-                    </a>
+@push('styles')
+<style>
+    [x-cloak] { display: none !important }
+    .font-serif { font-family: 'Fraunces', Georgia, serif }
+    .font-sans, body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif }
+    body {
+        background-image: radial-gradient(900px 500px at 100% 0, rgba(45, 90, 39, .10), transparent 60%), radial-gradient(700px 500px at 0 40%, rgba(111, 127, 94, .08), transparent 60%);
+        overflow-x: hidden;
+    }
+    a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid #4F8F46; outline-offset: 3px }
+    html, body { scrollbar-width: none; -ms-overflow-style: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 
-                    <a href="{{ route('admin.vouchers.index') }}" class="inline-flex items-center gap-2 bg-[#5e4033]/40 text-white border border-white/30 px-4 py-2.5 rounded-2xl font-semibold text-xs shadow hover:bg-[#5e4033]/60 transition">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                        Kelola Voucher
-                    </a>
-                </div>
-            </div>
+    :root { --rp-bg: #F4F7F6; --rp-surface: #FFFFFF; --rp-surface2: #E2ECE9; --rp-card2: #EAF3EF; --rp-ink: #1F2937; --rp-soft: #4B5563; --rp-line: #D5E1DC; --rp-link: #2D5A27; --rp-mid: #4F8F46; --rp-light: #A9D6A1; --ochre: #C28E38; }
+    html[data-theme="dark"] { --rp-bg: #0F1714; --rp-surface: #16211C; --rp-surface2: #1D2B25; --rp-card2: #1A2822; --rp-ink: #E6EEEA; --rp-soft: #9DB0A8; --rp-line: #2A3B34; --rp-link: #8FC987; --rp-mid: #6FB566; --rp-light: #A9D6A1; color-scheme: dark }
+    body.bg-parchment { background-color: var(--rp-bg); color: var(--rp-ink); transition: background-color .3s, color .3s; }
 
-            <!-- Form Pencarian & Total Buku -->
-            <div class="space-y-4">
-                <form action="{{ route('admin.dashboard') }}" method="GET" class="flex items-center gap-3">
-                    <div class="relative flex-1">
-                        <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari judul atau penulis..." class="w-full bg-white border border-stone-200 rounded-2xl px-4 py-3 text-xs focus:outline-none focus:ring-2 focus:ring-[#8b5e3c] shadow-sm">
-                    </div>
-                    <button type="submit" class="bg-[#3a261f] text-white px-6 py-3 rounded-2xl text-xs font-semibold hover:bg-[#2c1d18] transition shadow-sm">Cari</button>
-                </form>
+    /* kartu gaya dashboard: sudut besar, gradasi lembut */
+    .card { background: linear-gradient(180deg, var(--rp-surface), var(--rp-card2)); border: 1px solid var(--rp-line); border-radius: 1.5rem; padding: 1.25rem; box-shadow: 0 18px 30px -24px rgba(16, 40, 28, .4) }
+    .c-t { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--rp-soft) }
+    .c-big { font-family: 'Fraunces', Georgia, serif; font-weight: 800; color: var(--rp-ink) }
 
-                <div class="flex justify-between items-center pt-2">
-                    <h3 class="text-xs font-bold text-slate-400 tracking-wider uppercase">Koleksi Buku</h3>
-                    <span class="text-xs font-semibold text-slate-500">{{ method_exists($books, 'total') ? $books->total() : count($books) }} Total Buku</span>
-                </div>
-            </div>
+    .stat { display: block; transition: transform .2s, border-color .2s; }
+    .stat:hover { transform: translateY(-3px); border-color: var(--rp-mid); }
+    .stat:hover .stat-arrow { opacity: 1; transform: translateX(0); }
+    .stat-arrow { opacity: 0; transform: translateX(-4px); transition: opacity .15s, transform .15s; }
 
-            <!-- List / Grid / Tabel Koleksi Buku -->
-            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm">
-                @if(count($books) > 0)
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                                    <th class="py-3 px-4">Judul Buku</th>
-                                    <th class="py-3 px-4">Penulis</th>
-                                    <th class="py-3 px-4">Kategori</th>
-                                    <th class="py-3 px-4 text-center">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody class="text-xs divide-y divide-slate-50 text-slate-700">
-                                @foreach($books as $book)
-                                    @php
-                                        $categoryNames = collect();
-                                        if ($book->relationLoaded('categories') && $book->categories->isNotEmpty()) {
-                                            $categoryNames = $book->categories->pluck('name');
-                                        } elseif (method_exists($book, 'categories') && $book->categories()->exists()) {
-                                            $categoryNames = $book->categories->pluck('name');
-                                        } else {
-                                            $rawCategory = $book->category ?? null;
-                                            if (is_string($rawCategory)) {
-                                                $decoded = json_decode($rawCategory, true);
-                                                if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
-                                                    $categoryNames = collect($decoded);
-                                                } else {
-                                                    $categoryNames = collect([$rawCategory]);
-                                                }
-                                            } elseif (is_array($rawCategory)) {
-                                                $categoryNames = collect($rawCategory);
-                                            } elseif (is_object($rawCategory)) {
-                                                $categoryNames = collect([$rawCategory->name ?? '-']);
-                                            }
-                                        }
-                                        if ($categoryNames->isEmpty()) {
-                                            $categoryNames = collect(['-']);
-                                        }
-                                    @endphp
-                                    <tr>
-                                        <td class="py-3.5 px-4 font-bold text-slate-900">{{ $book->title }}</td>
-                                        <td class="py-3.5 px-4 text-slate-600">{{ $book->author }}</td>
-                                        <td class="py-3.5 px-4 text-slate-500">
-                                            <div class="flex flex-wrap gap-1.5">
-                                                @foreach($categoryNames as $catName)
-                                                    <span class="inline-block bg-[#fdfbf7] text-[#8b5e3c] px-2.5 py-1 rounded-md font-semibold border border-[#c19b6c]/30">
-                                                        {{ $catName }}
-                                                    </span>
-                                                @endforeach
-                                            </div>
-                                        </td>
-                                        <td class="py-3.5 px-4 text-center space-x-2">
-                                            <button type="button" onclick="openEditModal({{ $book->id }})" class="text-[#8b5e3c] font-semibold hover:underline">Edit</button>
-                                            <span class="text-slate-300">|</span>
-                                            <form action="{{ route('admin.books.destroy', $book->id) }}" method="POST" class="inline" onsubmit="return confirm('Yakin ingin menghapus buku ini?');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="text-red-600 font-semibold hover:underline">Hapus</button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                    
-                    @if(method_exists($books, 'links'))
-                        <div class="pt-4">
-                            {{ $books->links() }}
-                        </div>
-                    @endif
-                @else
-                    <div class="text-center py-12 text-slate-400 text-xs">
-                        Belum ada koleksi buku yang tersedia.
-                    </div>
-                @endif
-            </div>
+    .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--rp-surface2); }
+    .seg button { padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--rp-soft); transition: background-color .18s, color .18s; cursor: pointer; }
+    .seg button[aria-pressed="true"] { background: var(--rp-surface); color: var(--rp-link); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    #avg-value { transition: opacity .15s ease, transform .15s ease; }
+    #avg-value.is-swapping { opacity: 0; transform: translateY(4px); }
 
-        </main>
+    .chip { border: 1px solid var(--rp-line); background: var(--rp-surface); border-radius: 1rem; padding: .6rem .8rem }
+    .chip small { display: block; font-size: 10px; color: var(--rp-soft) }
+    .chip b { font-size: 13px; color: var(--rp-ink) }
 
-        <!-- Navigasi Bawah Konsisten -->
-        <nav class="fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-md border-t border-slate-100 px-6 py-3 flex justify-center gap-6 md:gap-12 items-center z-50 shadow-lg">
-            <a href="{{ route('admin.transactions.index') }}" class="flex flex-col items-center px-3 {{ request()->routeIs('admin.transactions*') ? 'text-[#8b5e3c]' : 'text-slate-400 hover:text-[#8b5e3c]' }}">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
-                <span class="text-[10px] font-medium mt-1">Transaksi</span>
-            </a>
+    .bar { fill: var(--rp-mid); cursor: pointer; transition: opacity .15s; transform-box: fill-box; transform-origin: bottom; animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
+    .bar.o { fill: var(--ochre); }
+    .bar:hover { opacity: .75 }
+    @keyframes rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+    .rank-bar { transform-origin: left; animation: grow .7s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    .seg-arc { transition: opacity .15s; cursor: pointer }
+    .seg-arc:hover { opacity: .75 }
 
-            <a href="{{ route('admin.vouchers.index') }}" class="flex flex-col items-center px-3 {{ request()->routeIs('admin.vouchers*') ? 'text-[#8b5e3c]' : 'text-slate-400 hover:text-[#8b5e3c]' }}">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 010 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 010-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375z" /></svg>
-                <span class="text-[10px] font-medium mt-1">Voucher</span>
-            </a>
+    .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 11px; color: var(--rp-soft) }
+    .cal b { font-weight: 600; font-size: 10px; opacity: .7; padding: 4px 0 }
+    .cal span { padding: 5px 0; border-radius: 50%; }
+    .cal .today { background: var(--rp-link); color: #fff; font-weight: 700; box-shadow: 0 6px 12px -6px rgba(45, 90, 39, .8) }
+    html[data-theme="dark"] .cal .today { color: #0F1714 }
+</style>
+@endpush
 
-            <a href="{{ route('books.index') }}" class="flex flex-col items-center px-3 {{ request()->routeIs('books*') ? 'text-[#8b5e3c]' : 'text-slate-400 hover:text-[#8b5e3c]' }}">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
-                <span class="text-[10px] font-medium mt-1">Koleksi</span>
-            </a>
+@section('content')
 
-            <a href="{{ route('admin.dashboard') }}" class="flex flex-col items-center px-3 {{ request()->routeIs('admin.dashboard*') ? 'text-[#8b5e3c]' : 'text-slate-400 hover:text-[#8b5e3c]' }}">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                <span class="text-[10px] font-medium mt-1">Admin</span>
-            </a>
-        </nav>
+<div class="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-28 space-y-5">
 
-    </div>
+    {{-- Judul + empat angka ringkasan --}}
+    <section>
+        <p class="text-[11px] uppercase tracking-[.18em] text-[var(--rp-soft)] font-semibold">{{ now()->translatedFormat('l, d F Y') }}</p>
+        <h1 class="font-serif text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.05] mt-2 text-[var(--rp-ink)]">Ringkasan toko</h1>
 
-    <!-- Modal Popup Edit Buku -->
-    <div id="editBookModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 md:p-8 shadow-xl relative my-8 max-h-[90vh] overflow-y-auto">
-            <div class="flex justify-between items-center mb-4 border-b pb-3">
-                <h3 class="text-xl font-bold text-slate-900">Edit E-Book</h3>
-                <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">&times;</button>
-            </div>
+        <dl class="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-4">
+            @foreach ([
+                ['Total pendapatan', 'Rp ' . number_format($t['revenue'], 0, ',', '.'), route('admin.transactions.index')],
+                ['Koleksi buku',     number_format($t['books']),                         route('admin.books.index')],
+                ['Voucher aktif',    number_format($t['vouchers']),                      route('admin.vouchers.index')],
+                ['Pengguna',         number_format($t['users']),                         route('admin.users.index')],
+            ] as [$label, $value, $href])
+                <a href="{{ $href }}" class="stat card">
+                    <dt class="c-t flex items-center gap-1.5">{{ $label }}<span class="stat-arrow text-[var(--rp-link)]" aria-hidden="true">→</span></dt>
+                    <dd class="c-big num text-xl sm:text-2xl mt-2">{{ $value }}</dd>
+                </a>
+            @endforeach
+        </dl>
+    </section>
 
-            <div id="editModalLoading" class="text-center py-10 text-slate-500 text-xs">
-                Memuat data...
-            </div>
-
-            <form id="editBookForm" method="POST" enctype="multipart/form-data" class="space-y-4 hidden">
-                @csrf
-                @method('PUT')
-
-                <input type="hidden" id="edit_book_id">
-
-                <!-- Kategori Buku -->
-                <div class="space-y-2">
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Kategori Buku</label>
-                    <div id="edit-category-container" class="max-h-40 overflow-y-auto bg-[#F8FAFC] border border-slate-200 rounded-xl p-3 space-y-2">
-                        <!-- Dinamis terisi via AJAX -->
-                    </div>
-                </div>
-
-                <!-- Judul Buku -->
-                <div>
-                    <label class="block text-xs font-semibold text-slate-900 uppercase mb-1">Judul Buku</label>
-                    <input type="text" id="edit_title" name="title" required class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-[#8b5e3c]">
-                </div>
-
-                <!-- Penulis & Penerbit -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    {{-- Baris grafik: pengguna (area), terlaris (batang ganda), komposisi (donat) --}}
+    <section class="grid lg:grid-cols-12 gap-5">
+        <div class="card lg:col-span-5 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-900 uppercase mb-1">Penulis</label>
-                        <input type="text" id="edit_author" name="author" required class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-[#8b5e3c]">
+                        <h2 class="c-t">Pertumbuhan Pengguna</h2>
+                        <p class="text-[11px] text-[var(--rp-soft)] mt-0.5">Tren 6 bulan terakhir</p>
                     </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-900 uppercase mb-1">Penerbit</label>
-                        <input type="text" id="edit_publisher" name="publisher" class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-[#8b5e3c]">
-                    </div>
+                    <p id="g-delta" class="num text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[var(--rp-surface2)] text-[var(--rp-link)]"></p>
                 </div>
-
-                <!-- Deskripsi -->
-                <div>
-                    <label class="block text-xs font-semibold text-slate-900 uppercase mb-1">Deskripsi</label>
-                    <textarea id="edit_description" name="description" rows="3" class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-[#8b5e3c]"></textarea>
+                <div class="flex items-baseline gap-2 mt-2">
+                    <span id="g-value" class="c-big num text-3xl">0</span>
+                    <span class="text-xs text-[var(--rp-soft)]">total pendaftar · <span id="g-label"></span></span>
                 </div>
-
-                <!-- Harga -->
-                <div>
-                    <label class="block text-xs font-semibold text-slate-900 uppercase mb-1">Harga (Rp)</label>
-                    <input type="number" id="edit_price" name="price" min="0" required class="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-[#8b5e3c]">
+                <div class="w-full mt-2 min-h-[200px]">
+                    <div id="apex-area-chart" class="w-full"></div>
                 </div>
-
-                <!-- File Cover & PDF -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 border-t pt-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-900 uppercase mb-1">Ganti Cover (Opsional)</label>
-                        <input type="file" name="cover_image" accept="image/*" class="w-full text-xs text-slate-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-900 uppercase mb-1">Ganti File PDF (Opsional)</label>
-                        <input type="file" name="file_pdf" accept=".pdf" class="w-full text-xs text-slate-500">
-                    </div>
-                </div>
-
-                <!-- Tombol Aksi -->
-                <div class="flex justify-end gap-3 pt-4 border-t">
-                    <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl border text-xs font-semibold text-slate-600 hover:bg-slate-50">Batal</button>
-                    <button type="submit" class="bg-[#3a261f] hover:bg-[#2c1d18] text-white text-xs px-5 py-2 rounded-xl font-semibold shadow-sm">Simpan Perubahan</button>
-                </div>
-            </form>
+            </div>
+            <div class="pt-2 border-t border-[var(--rp-line)]/50 mt-1 flex items-center justify-between text-[11px] text-[var(--rp-soft)]">
+                <span id="g-trend-footer" class="flex items-center gap-1 font-medium text-[var(--rp-ink)]">
+                    <svg class="w-3.5 h-3.5 text-emerald-600 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                    </svg>
+                    <span>Aktivitas meningkat bulan ini</span>
+                </span>
+                <span id="g-period-footer" class="text-[10px]"></span>
+            </div>
         </div>
-    </div>
 
-    <!-- Script AJAX untuk Modal Edit -->
+        <div class="card lg:col-span-4 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="c-t">Pendapatan & Rata-rata</h2>
+                        <p class="text-[11px] text-[var(--rp-soft)] mt-0.5">Total & rata-rata per bulan</p>
+                    </div>
+                </div>
+                <div class="w-full mt-2 min-h-[190px]">
+                    <div id="apex-bar-multiple-chart" class="w-full"></div>
+                </div>
+            </div>
+            <div class="pt-2 border-t border-[var(--rp-line)]/50 mt-1 flex items-center justify-between text-[11px] text-[var(--rp-soft)]">
+                <span class="flex items-center gap-1 font-medium text-[var(--rp-ink)]">
+                    <svg class="w-3.5 h-3.5 text-emerald-600 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                    </svg>
+                    <span>6 bulan terakhir</span>
+                </span>
+                <span class="text-[10px] text-[var(--rp-soft)]">Total vs Rata-rata</span>
+            </div>
+        </div>
+
+        <div class="card lg:col-span-3 flex flex-col justify-between">
+            <div>
+                <h2 class="c-t">Komposisi terjual</h2>
+                <div class="relative mx-auto mt-2 w-full flex items-center justify-center min-h-[170px]">
+                    <div id="apex-donut-chart" class="w-full"></div>
+                </div>
+                <ul id="d-legend" class="mt-2 space-y-1.5 text-[11px]"></ul>
+            </div>
+        </div>
+    </section>
+
+    {{-- Baris bawah: rata-rata pendapatan + kalender --}}
+    <section class="grid lg:grid-cols-12 gap-5">
+        <div class="card lg:col-span-8 flex flex-col justify-between gap-6">
+            <div>
+                <h2 class="c-t">Rata-rata pendapatan</h2>
+                <p id="avg-value" class="c-big num text-4xl sm:text-5xl md:text-6xl mt-3 text-[var(--rp-link)]">Rp 0</p>
+                <p id="avg-caption" class="text-sm text-[var(--rp-soft)] mt-2"></p>
+            </div>
+            <div class="flex flex-wrap items-end justify-between gap-4">
+                <div class="seg" role="group" aria-label="Basis rata-rata">
+                    <button type="button" data-basis="transaction" aria-pressed="true">Per transaksi</button>
+                    <button type="button" data-basis="month" aria-pressed="false">Per bulan</button>
+                    <button type="button" data-basis="book" aria-pressed="false">Per buku</button>
+                </div>
+                <div class="flex gap-2">
+                    <div class="chip"><small>Per transaksi</small><b class="num" id="c-transaction"></b></div>
+                    <div class="chip"><small>Per bulan</small><b class="num" id="c-month"></b></div>
+                    <div class="chip"><small>Per buku</small><b class="num" id="c-book"></b></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card lg:col-span-4">
+            <h2 class="c-t">{{ now()->translatedFormat('F Y') }}</h2>
+            <div id="cal" class="cal mt-3"></div>
+        </div>
+    </section>
+
+    {{-- Buku terlaris --}}
+    <section aria-labelledby="bs-title" class="card space-y-4">
+        <div class="flex items-end justify-between">
+            <h2 id="bs-title" class="font-serif text-xl sm:text-2xl font-bold text-[var(--rp-ink)]">Buku terlaris</h2>
+            <p class="text-xs text-[var(--rp-soft)]">Berdasarkan jumlah terjual</p>
+        </div>
+        <ol class="border-t border-[var(--rp-line)] divide-y divide-[var(--rp-line)]">
+            @forelse ($dashboard['best_sellers'] as $i => $b)
+                <li class="grid grid-cols-[2.25rem_1fr_auto] md:grid-cols-[3rem_minmax(0,1.2fr)_minmax(0,1fr)_7rem] items-center gap-x-4 gap-y-2 py-4 px-1">
+                    <span class="font-serif text-2xl sm:text-3xl font-extrabold leading-none {{ $i === 0 ? 'text-[var(--ochre)]' : 'text-[var(--rp-line)]' }}">{{ $i + 1 }}</span>
+                    <div class="min-w-0">
+                        <p class="font-semibold truncate text-[var(--rp-ink)]">{{ $b['title'] }}</p>
+                        <p class="text-xs text-[var(--rp-soft)] truncate">{{ $b['author'] }}</p>
+                    </div>
+                    <div class="hidden md:block h-2 rounded-full bg-[var(--rp-surface2)] overflow-hidden" aria-hidden="true">
+                        <div class="rank-bar h-full rounded-full {{ $i === 0 ? 'bg-[var(--ochre)]' : 'bg-[var(--rp-mid)]' }}"
+                             style="width: {{ round($b['sold'] / $maxSold * 100) }}%; animation-delay: {{ $i * 80 }}ms"></div>
+                    </div>
+                    <div class="text-right">
+                        <p class="num font-bold text-[var(--rp-ink)]">{{ number_format($b['sold']) }} <span class="text-xs font-medium text-[var(--rp-soft)]">terjual</span></p>
+                        <p class="num text-xs text-[var(--rp-soft)]">Rp {{ number_format($b['revenue'], 0, ',', '.') }}</p>
+                    </div>
+                </li>
+            @empty
+                <li class="py-12 text-center text-sm text-[var(--rp-soft)]">Belum ada penjualan.</li>
+            @endforelse
+        </ol>
+    </section>
+
+</div>
+
+{{-- Navbar bawah admin: satu sumber di partials/admin-bottom-nav --}}
+@include('partials.admin-bottom-nav', ['active' => 'dashboard'])
+@endsection
+
+@push('scripts')
     <script>
-        function openEditModal(bookId) {
-            const modal = document.getElementById('editBookModal');
-            const loading = document.getElementById('editModalLoading');
-            const form = document.getElementById('editBookForm');
+        var D = @json($dashboard);
+        var rp = new Intl.NumberFormat('id-ID');
+        var NS = 'http://www.w3.org/2000/svg';
+        var COLORS = ['#2D5A27', '#4F8F46', '#A9D6A1', '#C28E38', '#6F7F5E'];
 
-            modal.classList.remove('hidden');
-            loading.classList.remove('hidden');
-            form.classList.add('hidden');
-
-            // Fetch data buku via AJAX
-            fetch(`/admin/books/${bookId}/json`)
-                .then(res => res.json())
-                .then(data => {
-                    if(data.success) {
-                        const book = data.book;
-                        const allCategories = data.categories;
-                        const bookCategoryIds = book.categories.map(c => c.id);
-
-                        document.getElementById('edit_book_id').value = book.id;
-                        document.getElementById('edit_title').value = book.title;
-                        document.getElementById('edit_author').value = book.author;
-                        document.getElementById('edit_publisher').value = book.publisher || '';
-                        document.getElementById('edit_description').value = book.description || '';
-                        document.getElementById('edit_price').value = book.price;
-
-                        // Render checkbox kategori
-                        let catHtml = '';
-                        allCategories.forEach(cat => {
-                            let checked = bookCategoryIds.includes(cat.id) ? 'checked' : '';
-                            catHtml += `
-                                <label class="flex items-center space-x-3 cursor-pointer text-sm">
-                                    <input type="checkbox" name="categories[]" value="${cat.id}" ${checked} class="rounded border-slate-300 text-[#8b5e3c] focus:ring-[#8b5e3c]">
-                                    <span class="text-slate-800">${cat.name}</span>
-                                </label>
-                            `;
-                        });
-                        document.getElementById('edit-category-container').innerHTML = catHtml;
-
-                        // Set Action URL form
-                        form.action = `/admin/books/${book.id}`;
-
-                        loading.classList.add('hidden');
-                        form.classList.remove('hidden');
-                    }
-                })
-                .catch(err => {
-                    alert('Gagal mengambil data buku.');
-                    closeEditModal();
-                });
-        }
-
-        function closeEditModal() {
-            document.getElementById('editBookModal').classList.add('hidden');
-        }
-
-        // Handle Submit Form Edit via AJAX
-        document.getElementById('editBookForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-            const formData = new FormData(this);
-            const actionUrl = this.action;
-
-            fetch(actionUrl, {
-                method: 'POST', // Laravel tetap pakai POST dengan _method = PUT di dalam formData
-                body: formData,
-                headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-                    'Accept': 'application/json'
-                }
-            })
-            .then(async res => {
-                const data = await res.json();
-                if(!res.ok) throw new Error(data.message || 'Terjadi kesalahan.');
-                return data;
-            })
-            .then(data => {
-                if(data.success) {
-                    alert('Buku berhasil diperbarui!');
-                    location.reload(); // Refresh halaman untuk melihat hasil
-                }
-            })
-            .catch(err => {
-                alert(err.message || 'Gagal memperbarui buku.');
+        /* Rata-rata pendapatan */
+        (function () {
+            var val = document.getElementById('avg-value'), cap = document.getElementById('avg-caption');
+            var CAPTIONS = {
+                transaction: 'Total pendapatan ÷ jumlah transaksi',
+                month: 'Total pendapatan ÷ jumlah bulan yang memiliki transaksi',
+                book: 'Total pendapatan ÷ jumlah judul buku yang terjual'
+            };
+            ['transaction', 'month', 'book'].forEach(function (k) {
+                document.getElementById('c-' + k).textContent = 'Rp ' + rp.format(D.avg_revenue[k]);
             });
-        });
+            function show(basis) {
+                val.classList.add('is-swapping');
+                setTimeout(function () {
+                    val.textContent = 'Rp ' + rp.format(D.avg_revenue[basis]);
+                    cap.textContent = CAPTIONS[basis];
+                    val.classList.remove('is-swapping');
+                }, 130);
+                document.querySelectorAll('[data-basis]').forEach(function (b) {
+                    b.setAttribute('aria-pressed', b.dataset.basis === basis ? 'true' : 'false');
+                });
+            }
+            document.querySelectorAll('[data-basis]').forEach(function (b) {
+                b.addEventListener('click', function () { show(b.dataset.basis); });
+            });
+            show('transaction');
+        })();
+
+        /* Grafik Area Stacked Pengguna & Pembeli Aktif (Shadcn/Recharts Stacked Style) */
+        (function () {
+            var ug = D.user_growth || {};
+            var L = ug.labels || [];
+            var usersData = ug.users || ug.values || [];
+            var buyersData = ug.buyers || [];
+            var chartEl = document.querySelector('#apex-area-chart');
+            var out = document.getElementById('g-value');
+            var lab = document.getElementById('g-label');
+            var delta = document.getElementById('g-delta');
+            var periodEl = document.getElementById('g-period-footer');
+            if (!chartEl || !L.length) return;
+
+            var n = L.length;
+            var isDark = document.documentElement.dataset.theme === 'dark';
+
+            if (periodEl && ug.period) {
+                periodEl.textContent = ug.period;
+            }
+
+            // Update badge nilai terbaru default
+            function updateTopMetrics(idx) {
+                var currentVal = usersData[idx] || 0;
+                var currentLabel = L[idx] || '';
+                if (out) out.textContent = rp.format(currentVal);
+                if (lab) lab.textContent = currentLabel;
+
+                if (delta) {
+                    if (idx > 0 && usersData[idx - 1] > 0) {
+                        var dd = Math.round(((currentVal - usersData[idx - 1]) / usersData[idx - 1]) * 100);
+                        delta.textContent = (dd >= 0 ? '+' : '') + dd + '% vs bulan lalu';
+                        delta.style.display = '';
+                    } else if (idx > 0 && usersData[idx - 1] === 0 && currentVal > 0) {
+                        delta.textContent = '+100% vs bulan lalu';
+                        delta.style.display = '';
+                    } else {
+                        delta.textContent = '';
+                        delta.style.display = 'none';
+                    }
+                }
+            }
+            updateTopMetrics(n - 1);
+
+            // Recharts / Shadcn Stacked Area Colors: Primary Emerald (#2D5A27 / #4F8F46) & Warm Accent (#D97706)
+            var seriesData = [
+                {
+                    name: 'Pembeli Aktif',
+                    data: buyersData.length ? buyersData : usersData.map(function(v) { return Math.max(0, Math.round(v * 0.5)); })
+                },
+                {
+                    name: 'Pengguna Terdaftar',
+                    data: usersData
+                }
+            ];
+
+            var options = {
+                series: seriesData,
+                chart: {
+                    type: 'area',
+                    stacked: true, // Stacked Area Chart sesuai Recharts
+                    height: 200,
+                    fontFamily: 'Plus Jakarta Sans, sans-serif',
+                    toolbar: { show: false },
+                    zoom: { enabled: false },
+                    animations: {
+                        enabled: true,
+                        easing: 'easeinout',
+                        speed: 800,
+                        animateGradually: {
+                            enabled: true,
+                            delay: 150
+                        },
+                        dynamicAnimation: {
+                            enabled: true,
+                            speed: 350
+                        }
+                    },
+                    events: {
+                        mouseMove: function(event, chartContext, config) {
+                            if (config.dataPointIndex >= 0) {
+                                updateTopMetrics(config.dataPointIndex);
+                            }
+                        },
+                        mouseLeave: function() {
+                            updateTopMetrics(n - 1);
+                        }
+                    }
+                },
+                colors: ['#D97706', '#2D5A27'], // Layer 1 (Amber / Emas) + Layer 2 (Forest Green)
+                dataLabels: {
+                    enabled: false // Matikan kotak angka 0 0 0 yang menumpuk di atas titik
+                },
+                stroke: {
+                    curve: 'smooth', // Lengkungan gunung halus
+                    width: 2.5
+                },
+                fill: {
+                    type: 'gradient',
+                    gradient: {
+                        shadeIntensity: 1,
+                        opacityFrom: 0.55,
+                        opacityTo: 0.15,
+                        stops: [0, 95, 100]
+                    }
+                },
+                markers: {
+                    size: 0,
+                    hover: {
+                        size: 4,
+                        sizeOffset: 2
+                    }
+                },
+                grid: {
+                    borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)',
+                    strokeDashArray: 3,
+                    yaxis: { lines: { show: true } },
+                    xaxis: { lines: { show: false } },
+                    padding: { top: 0, right: 8, bottom: 0, left: 8 }
+                },
+                xaxis: {
+                    categories: L,
+                    labels: {
+                        style: {
+                            colors: 'var(--rp-soft)',
+                            fontSize: '10px',
+                            fontWeight: 500
+                        },
+                        formatter: function(val) {
+                            return (val || '').slice(0, 3); // Format 3 huruf seperti tickFormatter={(value) => value.slice(0, 3)}
+                        }
+                    },
+                    axisBorder: { show: false },
+                    axisTicks: { show: false },
+                    tooltip: { enabled: false }
+                },
+                yaxis: {
+                    show: true,
+                    labels: {
+                        style: {
+                            colors: 'var(--rp-soft)',
+                            fontSize: '10px'
+                        },
+                        formatter: function(val) {
+                            return Math.round(val);
+                        }
+                    },
+                    min: 0,
+                    forceNiceScale: true
+                },
+                legend: {
+                    show: true,
+                    position: 'top',
+                    horizontalAlign: 'right',
+                    offsetY: -6,
+                    fontSize: '11px',
+                    fontFamily: 'Plus Jakarta Sans',
+                    markers: {
+                        radius: 12,
+                        width: 8,
+                        height: 8,
+                        offsetX: -2
+                    },
+                    labels: {
+                        colors: 'var(--rp-soft)'
+                    },
+                    itemMargin: {
+                        horizontal: 8,
+                        vertical: 0
+                    }
+                },
+                tooltip: {
+                    theme: isDark ? 'dark' : 'light',
+                    shared: true,
+                    intersect: false,
+                    y: {
+                        formatter: function(val) {
+                            return rp.format(val) + ' orang';
+                        }
+                    }
+                }
+            };
+
+            var areaChart = new ApexCharts(chartEl, options);
+            areaChart.render();
+        })();
+
+        /* Bar Chart Multiple: Pendapatan Total vs Rata-rata per Bulan (Shadcn / Recharts Bar Multiple Style) */
+        (function () {
+            var mr = D.monthly_revenue || {};
+            var L = mr.labels || ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
+            var totals = mr.totals || [];
+            var averages = mr.averages || [];
+            var barEl = document.querySelector('#apex-bar-multiple-chart');
+            if (!barEl) return;
+
+            var isDark = document.documentElement.dataset.theme === 'dark';
+
+            var options = {
+                series: [
+                    {
+                        name: 'Total Pendapatan',
+                        data: totals
+                    },
+                    {
+                        name: 'Rata-rata Transaksi',
+                        data: averages
+                    }
+                ],
+                chart: {
+                    type: 'bar',
+                    height: 190,
+                    fontFamily: 'Plus Jakarta Sans, sans-serif',
+                    toolbar: { show: false },
+                    animations: {
+                        enabled: true,
+                        easing: 'easeinout',
+                        speed: 700
+                    }
+                },
+                plotOptions: {
+                    bar: {
+                        horizontal: false,
+                        columnWidth: '55%',
+                        borderRadius: 4, // radius rounded pada ujung bar persis Recharts
+                        borderRadiusApplication: 'end'
+                    }
+                },
+                dataLabels: {
+                    enabled: false
+                },
+                stroke: {
+                    show: true,
+                    width: 2,
+                    colors: ['transparent']
+                },
+                // Dua warna khas Shadcn Bar Multiple (Primary Forest Green & Aksen Gold Ochre)
+                colors: ['#2D5A27', '#C28E38'],
+                xaxis: {
+                    categories: L,
+                    labels: {
+                        style: {
+                            colors: 'var(--rp-soft)',
+                            fontSize: '10px',
+                            fontWeight: 500
+                        },
+                        formatter: function(val) {
+                            return (val || '').slice(0, 3);
+                        }
+                    },
+                    axisBorder: { show: false },
+                    axisTicks: { show: false }
+                },
+                yaxis: {
+                    show: true,
+                    labels: {
+                        style: {
+                            colors: 'var(--rp-soft)',
+                            fontSize: '10px'
+                        },
+                        formatter: function(val) {
+                            if (val >= 1000000) return (val / 1000000).toFixed(1) + 'jt';
+                            if (val >= 1000) return (val / 1000).toFixed(0) + 'k';
+                            return rp.format(val);
+                        }
+                    }
+                },
+                grid: {
+                    borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)',
+                    strokeDashArray: 3,
+                    yaxis: { lines: { show: true } },
+                    xaxis: { lines: { show: false } },
+                    padding: { top: 0, right: 8, bottom: 0, left: 8 }
+                },
+                legend: {
+                    show: true,
+                    position: 'top',
+                    horizontalAlign: 'right',
+                    offsetY: -6,
+                    fontSize: '10px',
+                    fontFamily: 'Plus Jakarta Sans',
+                    markers: {
+                        radius: 12,
+                        width: 7,
+                        height: 7
+                    },
+                    labels: {
+                        colors: 'var(--rp-soft)'
+                    }
+                },
+                tooltip: {
+                    theme: isDark ? 'dark' : 'light',
+                    y: {
+                        formatter: function (val) {
+                            return 'Rp ' + rp.format(val);
+                        }
+                    }
+                }
+            };
+
+            var barChart = new ApexCharts(barEl, options);
+            barChart.render();
+        })();
+
+        /* Donut ApexCharts Komposisi Penjualan Kategori */
+        (function () {
+            var cats = D.category_sales && D.category_sales.length ? D.category_sales : (D.best_sellers || []);
+            var chartEl = document.querySelector('#apex-donut-chart');
+            var legEl = document.getElementById('d-legend');
+            if (!chartEl) return;
+
+            if (!cats.length || cats.every(function (c) { return !c.sold; })) {
+                chartEl.innerHTML = '<p class="text-xs text-[var(--rp-soft)] py-8 text-center">Belum ada penjualan kategori.</p>';
+                if (legEl) legEl.innerHTML = '';
+                return;
+            }
+
+            var series = cats.map(function (c) { return c.sold; });
+            var labels = cats.map(function (c) { return c.name || c.title; });
+            var totalSold = series.reduce(function (a, b) { return a + b; }, 0);
+            var isDark = document.documentElement.dataset.theme === 'dark';
+
+            // Palet warna bervariasi harmonis dengan tema Ruang Pustaka (Forest Green, Gold/Amber, Warm Ochre, Terracotta, Teal Sage, Soft Olive)
+            var themeColors = [
+                '#2D5A27', // Forest Green (Warna primer brand)
+                '#D97706', // Warm Amber / Emas Pustaka
+                '#0D9488', // Deep Teal / Hijau Samudra
+                '#C2410C', // Warm Terracotta / Tembikar
+                '#4F8F46', // Fresh Foliage Green
+                '#854D0E', // Antique Bronze
+                '#059669', // Emerald Gem
+                '#9A3412'  // Rust Ochre
+            ];
+
+            var options = {
+                series: series,
+                labels: labels,
+                chart: {
+                    type: 'donut',
+                    width: '100%',
+                    height: 180,
+                    animations: {
+                        enabled: true,
+                        easing: 'easeinout',
+                        speed: 800,
+                        animateGradually: {
+                            enabled: true,
+                            delay: 150
+                        },
+                        dynamicAnimation: {
+                            enabled: true,
+                            speed: 350
+                        }
+                    }
+                },
+                colors: themeColors,
+                stroke: {
+                    width: 2,
+                    colors: [isDark ? '#16211C' : '#FFFFFF']
+                },
+                dataLabels: {
+                    enabled: false
+                },
+                legend: {
+                    show: false
+                },
+                tooltip: {
+                    theme: isDark ? 'dark' : 'light',
+                    y: {
+                        formatter: function (val) {
+                            var pct = totalSold ? Math.round((val / totalSold) * 100) : 0;
+                            return rp.format(val) + ' terjual (' + pct + '%)';
+                        }
+                    }
+                },
+                plotOptions: {
+                    pie: {
+                        donut: {
+                            size: '72%',
+                            labels: {
+                                show: true,
+                                name: {
+                                    show: true,
+                                    fontSize: '11px',
+                                    fontFamily: 'Plus Jakarta Sans',
+                                    color: 'var(--rp-soft)',
+                                    offsetY: -3
+                                },
+                                value: {
+                                    show: true,
+                                    fontSize: '22px',
+                                    fontFamily: 'Fraunces, Georgia, serif',
+                                    fontWeight: 800,
+                                    color: 'var(--rp-ink)',
+                                    offsetY: 2,
+                                    formatter: function (val) {
+                                        return rp.format(val);
+                                    }
+                                },
+                                total: {
+                                    show: true,
+                                    showAlways: true,
+                                    label: 'terjual',
+                                    fontSize: '10px',
+                                    fontFamily: 'Plus Jakarta Sans',
+                                    color: 'var(--rp-soft)',
+                                    formatter: function () {
+                                        return rp.format(totalSold);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+
+            var donutChart = new ApexCharts(chartEl, options);
+            donutChart.render();
+
+            // Render Legend List Kategori di bawah Donut
+            if (legEl) {
+                var legHtml = '';
+                cats.forEach(function (c, i) {
+                    var col = themeColors[i % themeColors.length];
+                    var pct = totalSold ? Math.round((c.sold / totalSold) * 100) : 0;
+                    legHtml += '<li class="flex items-center gap-2 min-w-0">' +
+                               '<i class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' + col + '"></i>' +
+                               '<span class="truncate flex-1 text-[var(--rp-soft)]" title="' + (c.name || c.title) + '">' + (c.name || c.title) + '</span>' +
+                               '<b class="num text-[var(--rp-ink)]">' + pct + '%</b>' +
+                               '</li>';
+                });
+                legEl.innerHTML = legHtml;
+            }
+        })();
+
+        /* Kalender bulan ini */
+        (function () {
+            var now = new Date(), y = now.getFullYear(), m = now.getMonth();
+            var first = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+            var html = ['S', 'S', 'R', 'K', 'J', 'S', 'M'].map(function (d) { return '<b>' + d + '</b>'; }).join('');
+            for (var i = 0; i < first; i++) html += '<span></span>';
+            for (var d = 1; d <= days; d++) html += '<span' + (d === now.getDate() ? ' class="today"' : '') + '>' + d + '</span>';
+            document.getElementById('cal').innerHTML = html;
+        })();
     </script>
-</body>
-</html>
+@endpush

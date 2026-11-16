@@ -13,6 +13,8 @@ class User extends Authenticatable
 
     protected $fillable = [
         'name',
+        'username',
+        'panggilan',
         'email',
         'password',
     ];
@@ -44,4 +46,27 @@ class User extends Authenticatable
     {
         return $this->hasMany(Review::class);
     }
+
+    public function photo()
+    {
+        return $this->hasOne(UserPhoto::class);
+    }
+    protected $fotoUrlMemo = false; // simpan hasil agar query hanya sekali per request
+
+/**
+ * URL foto profil (null kalau belum punya foto).
+ * Hanya mengambil kolom updated_at, bukan isi gambar yang besar.
+ */
+public function getFotoUrlAttribute(): ?string
+{
+    if ($this->fotoUrlMemo !== false) {
+        return $this->fotoUrlMemo;
+    }
+
+    $versi = UserPhoto::where('user_id', $this->id)->value('updated_at');
+
+    return $this->fotoUrlMemo = $versi
+        ? route('profile.photo.show', ['id' => $this->id, 'v' => $versi->timestamp])
+        : null;
+}
 }

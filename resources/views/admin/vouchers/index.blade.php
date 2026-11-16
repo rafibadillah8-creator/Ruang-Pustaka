@@ -1,229 +1,407 @@
-<!DOCTYPE html>
-<html lang="id">
+{{-- resources/views/admin/vouchers/index.blade.php --}}
+{{-- Halaman "Voucher": daftar voucher + pop-up Buat voucher dan Edit voucher. --}}
+@extends('layouts.rp')
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manajemen Voucher - Ruang Pustaka</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; }
-    </style>
-</head>
+@section('title', 'Ruang Pustaka - Kelola Voucher')
+@section('own_skin', '1')
+@section('no_back', '1')
 
-<body class="bg-[#fdfbf7] text-[#3a261f] min-h-screen flex antialiased" x-data="{ openModal: false }">
+@section('nav_right')
+    @include('partials.admin-nav-right')
+@endsection
 
-    <!-- Container Utama Full Layar -->
-    <div class="w-full min-h-screen bg-white shadow-xl flex flex-col relative pb-24">
+@push('head')
+    <script>(function () { try { var t = localStorage.getItem('rp-theme'); if (!t) t = 'light'; document.documentElement.dataset.theme = t } catch (e) { } })()</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+@endpush
 
-        <!-- Header Atas -->
-        <header class="px-8 py-5 flex items-center justify-between border-b border-stone-200 bg-[#fdfbf7]/85 backdrop-blur-md sticky top-0 z-40">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-2xl bg-[#c19b6c] flex items-center justify-center text-white font-bold text-lg shadow-md shadow-[#c19b6c]/50">
-                    RP
-                </div>
-                <div>
-                    <h1 class="text-sm font-bold text-slate-800">Admin Panel</h1>
-                    <p class="text-[11px] text-slate-400">Manajemen Voucher Diskon</p>
-                </div>
+@push('styles')
+<style>
+    [x-cloak] { display: none !important }
+    .font-serif { font-family: 'Fraunces', Georgia, serif }
+    .font-sans, body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif }
+    body {
+        background-image: radial-gradient(900px 500px at 100% 0, rgba(45, 90, 39, .10), transparent 60%), radial-gradient(700px 500px at 0 40%, rgba(111, 127, 94, .08), transparent 60%);
+        overflow-x: hidden;
+    }
+    a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid #4F8F46; outline-offset: 3px }
+    html, body { scrollbar-width: none; -ms-overflow-style: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+
+    :root { --rp-bg: #F4F7F6; --rp-surface: #FFFFFF; --rp-surface2: #E2ECE9; --rp-ink: #1F2937; --rp-soft: #4B5563; --rp-line: #D5E1DC; --rp-link: #2D5A27; }
+    html[data-theme="dark"] { --rp-bg: #0F1714; --rp-surface: #16211C; --rp-surface2: #1D2B25; --rp-ink: #E6EEEA; --rp-soft: #9DB0A8; --rp-line: #2A3B34; --rp-link: #8FC987; color-scheme: dark }
+    body.bg-parchment { background-color: var(--rp-bg); color: var(--rp-ink); transition: background-color .3s, color .3s; }
+
+    /* ===== Halaman voucher ===== */
+    .vc { max-width: 80rem; margin: 0 auto; padding: 2rem 1rem 8rem }
+    @media (min-width: 640px) { .vc { padding-left: 1.5rem; padding-right: 1.5rem } }
+    .vc-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px }
+    .vc-eyebrow { margin: 0; font-size: 12px; font-weight: 600; color: var(--rp-soft) }
+    .vc-h1 { margin: 6px 0 0; font-size: clamp(2rem, 5vw, 3rem); font-weight: 800; line-height: 1.05; letter-spacing: -.01em; color: var(--rp-ink) }
+    .vc-count { margin: 8px 0 0; font-size: 14px; color: var(--rp-soft) }
+    .vc-add { padding: 9px 18px; border: 0; border-radius: 999px; background: #2D5A27; color: #fff; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: background .15s }
+    .vc-add:hover { background: #234A1F }
+    .vc-ok { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; padding: 12px 16px; border-radius: 16px; border: 1px solid var(--rp-link); background: var(--rp-surface2); color: var(--rp-link); font-size: 14px; font-weight: 600 }
+    .vc-ok::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+
+    .vc-card { background: var(--rp-surface); border: 1px solid var(--rp-line); border-radius: 24px; overflow: hidden }
+    .vc-scroll { overflow-x: auto }
+    .vc-table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left }
+    .vc-table th { padding: 12px 20px; font-size: 12px; font-weight: 600; color: var(--rp-soft); border-bottom: 1px solid var(--rp-line); white-space: nowrap }
+    .vc-table td { padding: 14px 20px; border-bottom: 1px solid var(--rp-line); vertical-align: middle }
+    .vc-table tbody tr:last-child td { border-bottom: 0 }
+    .vc-table tbody tr:hover { background: color-mix(in srgb, var(--rp-surface2) 55%, transparent) }
+    .vc-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; letter-spacing: .04em }
+    .vc-num { font-variant-numeric: tabular-nums }
+    .vc-soft { color: var(--rp-soft) }
+    .vc-pill { display: inline-block; padding: 3px 11px; border-radius: 999px; font-size: 12px; font-weight: 700 }
+    .vc-pill--on { background: #DDE8DD; color: #2f5a3c }
+    html[data-theme="dark"] .vc-pill--on { background: rgba(63, 91, 74, .4); color: #9dc2aa }
+    .vc-pill--off { background: var(--rp-surface2); color: var(--rp-soft) }
+    .vc-actions { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap }
+    .vc-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--rp-line); border-radius: 10px; background: transparent; color: var(--rp-ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s }
+    .vc-btn:hover { background: var(--rp-surface2); border-color: var(--rp-link); color: var(--rp-link) }
+    .vc-btn--del:hover { background: rgba(220, 38, 38, .10); border-color: #DC2626; color: #DC2626 }
+    .vc-empty { padding: 3rem 1.5rem; text-align: center; color: var(--rp-soft); font-size: 14px }
+    .vc-pager { margin-top: 20px }
+
+    /* ===== Isi pop-up voucher ===== */
+    .vc-code-in { text-transform: uppercase }
+    .vc-books { max-height: 200px; overflow-y: auto; padding: 4px 12px; border: 1px solid var(--rp-line); border-radius: 12px; background: var(--rp-bg) }
+    .vc-book { display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 14px; cursor: pointer }
+    .vc-book input { width: 16px; height: 16px; flex: none; accent-color: #2D5A27 }
+    .vc-book span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+</style>
+@endpush
+
+@section('content')
+@php
+    $vcBooks    = $books ?? \App\Models\Book::orderBy('title')->get(['id', 'title']);
+    $vcMode     = old('_modal');
+    $vcReopen   = in_array($vcMode, ['create-voucher', 'edit-voucher'], true) && $errors->any();
+    $vcOldBooks = array_map('intval', (array) old('books', []));
+    $vcTotal    = method_exists($vouchers, 'total') ? $vouchers->total() : count($vouchers);
+@endphp
+
+<div class="vc">
+
+    @if (session('success'))
+        <div class="vc-ok" role="status">{{ session('success') }}</div>
+    @endif
+
+    <header class="vc-top">
+        <div>
+            <p class="vc-eyebrow">Diskon dan promo</p>
+            <h1 class="vc-h1 font-serif">Kelola voucher</h1>
+            <p class="vc-count">{{ number_format($vcTotal) }} voucher</p>
+        </div>
+        <button type="button" class="vc-add" data-vc-create>+ Buat voucher</button>
+    </header>
+
+    <section class="vc-card" aria-label="Daftar voucher">
+        @if ($vcTotal > 0)
+            <div class="vc-scroll">
+                <table class="vc-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Kode</th>
+                            <th scope="col">Diskon</th>
+                            <th scope="col">Berlaku untuk</th>
+                            <th scope="col">Terpakai</th>
+                            <th scope="col">Kadaluarsa</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" style="text-align:right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($vouchers as $voucher)
+                            @php
+                                $vNilai = rtrim(rtrim(number_format((float) $voucher->value, 2, '.', ''), '0'), '.');
+                                $vData  = [
+                                    'id'          => $voucher->id,
+                                    'code'        => $voucher->code,
+                                    'type'        => $voucher->type,
+                                    'value'       => $vNilai,
+                                    'scope'       => $voucher->scope,
+                                    'books'       => $voucher->books->pluck('id')->all(),
+                                    'usage_limit' => $voucher->usage_limit,
+                                    'used_count'  => (int) $voucher->used_count,
+                                    'expires_at'  => $voucher->expires_at ? $voucher->expires_at->format('Y-m-d') : null,
+                                    'is_active'   => (bool) $voucher->is_active,
+                                ];
+                            @endphp
+                            <tr>
+                                <td class="vc-code">{{ $voucher->code }}</td>
+                                <td class="vc-num" style="font-weight:600">
+                                    @if ($voucher->type === 'percentage') {{ $vNilai }}% @else Rp {{ number_format((float) $voucher->value, 0, ',', '.') }} @endif
+                                </td>
+                                <td class="vc-soft">{{ $voucher->scope === 'all' ? 'Semua buku' : $voucher->books->count() . ' buku tertentu' }}</td>
+                                <td class="vc-num vc-soft">{{ $voucher->used_count }}{{ $voucher->usage_limit ? ' / ' . $voucher->usage_limit : '' }}</td>
+                                <td class="vc-soft">{{ $voucher->expires_at ? $voucher->expires_at->format('d M Y') : 'Tidak ada' }}</td>
+                                <td>
+                                    @if ($voucher->is_active)
+                                        <span class="vc-pill vc-pill--on">Aktif</span>
+                                    @else
+                                        <span class="vc-pill vc-pill--off">Nonaktif</span>
+                                    @endif
+                                </td>
+                                <td style="text-align:right">
+                                    <div class="vc-actions">
+                                        <button type="button" class="vc-btn" data-vc-edit data-voucher="{{ json_encode($vData, JSON_UNESCAPED_UNICODE) }}" title="Edit voucher {{ $voucher->code }}">
+                                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                            Edit
+                                        </button>
+                                        <form method="POST" action="{{ route('admin.vouchers.destroy', $voucher->id) }}" data-confirm="Hapus voucher {{ $voucher->code }}? Tindakan ini tidak bisa dibatalkan.">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="vc-btn vc-btn--del" title="Hapus voucher {{ $voucher->code }}">
+                                                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                                Hapus
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
+        @else
+            <div class="vc-empty">Belum ada voucher. Buat voucher pertama lewat tombol di kanan atas.</div>
+        @endif
+    </section>
 
-            <a href="{{ route('admin.dashboard') }}" class="text-xs bg-slate-50 text-slate-600 border border-slate-200 px-3.5 py-1.5 rounded-full font-semibold hover:bg-slate-100 transition">
-                ← Kembali
-            </a>
-        </header>
+    @if (method_exists($vouchers, 'links'))
+        <div class="vc-pager">{{ $vouchers->links() }}</div>
+    @endif
+</div>
 
-        <!-- Main Content Area -->
-        <main class="flex-1 max-w-7xl w-full mx-auto px-8 py-6 space-y-6">
+{{-- ===== Pop-up Buat / Edit voucher ===== --}}
+<dialog class="ad-dlg" id="vc-dlg" aria-labelledby="vc-title">
+    <form class="ad-form" id="vc-form" method="POST" action="{{ route('admin.vouchers.store') }}">
+        @csrf
+        <input type="hidden" name="_method" value="PUT" id="vc-method" disabled>
+        <input type="hidden" name="_modal" value="create-voucher" id="vc-modal">
+        <input type="hidden" name="_voucher_id" value="" id="vc-id">
 
-            @if(session('success'))
-                <div class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-2xl text-xs font-semibold">
-                    {{ session('success') }}
+        <div class="ad-head">
+            <div>
+                <h2 class="ad-title" id="vc-title">Buat voucher baru</h2>
+                <p class="ad-sub" id="vc-sub">Isi data diskon, lalu simpan.</p>
+            </div>
+            <button type="button" class="ad-x" data-ad-close aria-label="Tutup">&times;</button>
+        </div>
+
+        <div class="ad-body">
+            @if ($vcReopen)
+                <div class="ad-err" role="alert">
+                    <strong>Voucher belum bisa disimpan.</strong>
+                    <ul>
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
                 </div>
             @endif
 
-            <!-- Banner Manajemen Voucher -->
-            <div class="bg-gradient-to-r from-[#3a261f] to-[#2c1d18] rounded-3xl p-8 text-white shadow-lg shadow-[#3a261f]/20 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                    <span class="text-[10px] uppercase tracking-wider bg-[#c19b6c]/40 px-3 py-1 rounded-full font-bold">Diskon & Promo</span>
-                    <h2 class="text-2xl font-bold mt-3 text-white">Manajemen Voucher</h2>
-                    <p class="text-[#e8dcc4] text-xs mt-1">Buat, pantau, dan kelola kode voucher perpustakaan.</p>
-                </div>
-                <!-- Tombol Trigger Popup Modal -->
-                <button @click="openModal = true" class="bg-[#fdfbf7] text-[#3a261f] px-4 py-2.5 rounded-2xl font-semibold text-xs shadow hover:bg-white transition inline-flex items-center gap-2 cursor-pointer">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                    </svg>
-                    Buat Voucher Baru
-                </button>
+            <div class="ad-field">
+                <label class="ad-lbl" for="vc-code">Kode voucher</label>
+                <input class="ad-in vc-code-in" id="vc-code" type="text" name="code" value="{{ old('code') }}" required maxlength="50" placeholder="Contoh: HEMAT10" autocomplete="off">
+                <p class="ad-hint">Kode otomatis disimpan dengan huruf kapital.</p>
             </div>
 
-            <!-- Tabel Daftar Voucher -->
-            <div class="bg-white border border-stone-200 rounded-3xl p-6 shadow-sm">
-                <h3 class="text-xs font-bold text-slate-400 tracking-wider uppercase mb-4">Daftar Voucher Aktif</h3>
-                
-                @if(isset($vouchers) && count($vouchers) > 0)
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="border-b border-stone-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                                    <th class="py-3 px-4">Kode</th>
-                                    <th class="py-3 px-4">Diskon</th>
-                                    <th class="py-3 px-4">Berlaku Untuk</th>
-                                    <th class="py-3 px-4">Terpakai</th>
-                                    <th class="py-3 px-4">Kadaluarsa</th>
-                                    <th class="py-3 px-4">Status</th>
-                                    <th class="py-3 px-4 text-right">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-stone-100 text-xs text-slate-700">
-                                @foreach($vouchers as $voucher)
-                                    <tr class="hover:bg-[#fdfbf7]/50 transition">
-                                        <td class="py-3.5 px-4 font-bold text-slate-900 font-mono">{{ $voucher->code }}</td>
-                                        <td class="py-3.5 px-4 text-slate-600 font-semibold">
-                                            @if($voucher->type === 'percentage')
-                                                {{ rtrim(rtrim(number_format($voucher->value, 2), '0'), '.') }}%
-                                            @else
-                                                Rp {{ number_format($voucher->value, 0, ',', '.') }}
-                                            @endif
-                                        </td>
-                                        <td class="py-3.5 px-4 text-slate-500">
-                                            {{ $voucher->scope === 'all' ? 'Semua Buku' : $voucher->books->count() . ' Buku Tertentu' }}
-                                        </td>
-                                        <td class="py-3.5 px-4 text-slate-600">
-                                            {{ $voucher->used_count }}{{ $voucher->usage_limit ? ' / ' . $voucher->usage_limit : '' }}
-                                        </td>
-                                        <td class="py-3.5 px-4 text-slate-400">
-                                            {{ $voucher->expires_at ? $voucher->expires_at->format('d M Y') : 'Tidak ada' }}
-                                        </td>
-                                        <td class="py-3.5 px-4">
-                                            @if($voucher->is_active)
-                                                <span class="inline-block bg-[#fdfbf7] text-[#8b5e3c] px-2.5 py-1 rounded-md font-semibold border border-[#c19b6c]/30">Aktif</span>
-                                            @else
-                                                <span class="inline-block bg-slate-100 text-slate-500 px-2.5 py-1 rounded-md font-semibold">Nonaktif</span>
-                                            @endif
-                                        </td>
-                                        <td class="py-3.5 px-4 text-right space-x-2">
-                                            <a href="{{ route('admin.vouchers.edit', $voucher->id) }}" class="text-[#8b5e3c] font-semibold hover:underline">Edit</a>
-                                            <span class="text-slate-300">|</span>
-                                            <form action="{{ route('admin.vouchers.destroy', $voucher->id) }}" method="POST" class="inline" onsubmit="return confirm('Yakin hapus voucher ini?')">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="text-red-600 font-semibold hover:underline cursor-pointer">Hapus</button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-
-                    @if(method_exists($vouchers, 'links'))
-                        <div class="pt-4">
-                            {{ $vouchers->links() }}
-                        </div>
-                    @endif
-                @else
-                    <div class="text-center py-12 text-slate-400 text-xs">
-                        Belum ada voucher yang dibuat.
-                    </div>
-                @endif
+            <div class="ad-row ad-row--2">
+                <div class="ad-field">
+                    <label class="ad-lbl" for="vc-type">Jenis diskon</label>
+                    <select class="ad-in" id="vc-type" name="type" required>
+                        <option value="percentage" {{ old('type') === 'percentage' || !old('type') ? 'selected' : '' }}>Persentase (%)</option>
+                        <option value="fixed" {{ old('type') === 'fixed' ? 'selected' : '' }}>Nominal tetap (Rp)</option>
+                    </select>
+                </div>
+                <div class="ad-field">
+                    <label class="ad-lbl" for="vc-value" id="vc-value-label">Nilai diskon (%)</label>
+                    <input class="ad-in" id="vc-value" type="number" step="0.01" min="0" name="value" value="{{ old('value') }}" required placeholder="Contoh: 10">
+                </div>
             </div>
 
-        </main>
+            <div class="ad-field">
+                <label class="ad-lbl" for="vc-scope">Berlaku untuk</label>
+                <select class="ad-in" id="vc-scope" name="scope" required>
+                    <option value="all" {{ old('scope') === 'all' || !old('scope') ? 'selected' : '' }}>Semua buku</option>
+                    <option value="specific" {{ old('scope') === 'specific' ? 'selected' : '' }}>Buku tertentu</option>
+                </select>
+            </div>
 
-        <!-- POPUP MODAL BUAT VOUCHER -->
-        <div x-show="openModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 overflow-y-auto" style="display: none;" x-transition.opacity>
-            <div @click.away="openModal = false" class="bg-white rounded-3xl shadow-2xl max-w-xl w-full p-8 relative space-y-6 my-8 border border-slate-100">
-                
-                <!-- Tombol Close Modal -->
-                <button @click="openModal = false" class="absolute top-6 right-6 text-slate-400 hover:text-slate-600 bg-slate-100 hover:bg-slate-200 w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition">
-                    Tutup
-                </button>
-
-                <div>
-                    <h3 class="text-xl font-bold text-slate-900">Buat Voucher Baru</h3>
-                    <p class="text-xs text-slate-400 mt-1">Isi formulir di bawah untuk menambahkan diskon baru.</p>
+            <div class="ad-field" id="vc-books-wrap" hidden>
+                <span class="ad-lbl">Pilih buku</span>
+                <div class="vc-books">
+                    @forelse ($vcBooks as $b)
+                        <label class="vc-book">
+                            <input type="checkbox" name="books[]" value="{{ $b->id }}" {{ in_array((int) $b->id, $vcOldBooks, true) ? 'checked' : '' }}>
+                            <span>{{ $b->title }}</span>
+                        </label>
+                    @empty
+                        <p class="ad-hint" style="padding:8px 0">Belum ada buku tersedia.</p>
+                    @endforelse
                 </div>
+                <p class="ad-hint">Boleh mencentang lebih dari satu buku.</p>
+            </div>
 
-                <!-- Form Store Voucher -->
-                <form action="{{ route('admin.vouchers.store') }}" method="POST" class="space-y-4">
-                    @csrf
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Kode Voucher</label>
-                        <input type="text" name="code" placeholder="CONTOH: HEMAT10" required class="w-full bg-[#fdfbf7] border border-stone-200 rounded-xl px-4 py-3 text-xs text-slate-800 focus:outline-none focus:border-[#8b5e3c] transition">
-                        <p class="text-[10px] text-slate-400 mt-1">Kode akan otomatis disimpan dalam huruf kapital.</p>
-                    </div>
+            <div class="ad-row ad-row--2">
+                <div class="ad-field">
+                    <label class="ad-lbl" for="vc-limit">Batas pemakaian</label>
+                    <input class="ad-in" id="vc-limit" type="number" min="1" name="usage_limit" value="{{ old('usage_limit') }}" placeholder="Kosongkan kalau tanpa batas">
+                    <p class="ad-hint" id="vc-used">Kosongkan kalau tanpa batas.</p>
+                </div>
+                <div class="ad-field">
+                    <label class="ad-lbl" for="vc-expires">Tanggal kadaluarsa</label>
+                    <input class="ad-in" id="vc-expires" type="date" name="expires_at" value="{{ old('expires_at') }}">
+                    <p class="ad-hint">Kosongkan kalau voucher tidak kadaluarsa.</p>
+                </div>
+            </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Jenis Diskon</label>
-                            <select name="type" class="w-full bg-[#fdfbf7] border border-stone-200 rounded-xl px-4 py-3 text-xs text-slate-800 focus:outline-none focus:border-[#8b5e3c] transition">
-                                <option value="percentage">Persentase (%)</option>
-                                <option value="fixed">Nominal Tetap (Rp)</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Nilai Diskon</label>
-                            <input type="number" name="value" placeholder="Contoh: 10" step="any" required class="w-full bg-[#fdfbf7] border border-stone-200 rounded-xl px-4 py-3 text-xs text-slate-800 focus:outline-none focus:border-[#8b5e3c] transition">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Berlaku Untuk</label>
-                        <select name="scope" class="w-full bg-[#fdfbf7] border border-stone-200 rounded-xl px-4 py-3 text-xs text-slate-800 focus:outline-none focus:border-[#8b5e3c] transition">
-                            <option value="all">Semua Buku</option>
-                        </select>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Batas Pemakaian</label>
-                            <input type="number" name="usage_limit" placeholder="Kosongkan jika tanpa batas" class="w-full bg-[#fdfbf7] border border-stone-200 rounded-xl px-4 py-3 text-xs text-slate-800 focus:outline-none focus:border-[#8b5e3c] transition">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Tanggal Kadaluarsa</label>
-                            <input type="date" name="expires_at" class="w-full bg-[#fdfbf7] border border-stone-200 rounded-xl px-4 py-3 text-xs text-slate-800 focus:outline-none focus:border-[#8b5e3c] transition">
-                        </div>
-                    </div>
-
-                    <div class="pt-4 flex justify-end gap-3">
-                        <button type="button" @click="openModal = false" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Batal</button>
-                        <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-[#3a261f] text-white hover:bg-[#2c1d18] shadow-sm transition">Simpan Voucher</button>
-                    </div>
-                </form>
-
+            <div class="ad-field" id="vc-active-wrap" hidden>
+                <label class="ad-chk">
+                    <input type="checkbox" id="vc-active" name="is_active" value="1" {{ old('is_active') ? 'checked' : '' }} disabled>
+                    Voucher aktif
+                </label>
             </div>
         </div>
 
-        <!-- Navigasi Bawah Konsisten -->
-        <nav class="fixed bottom-0 left-0 right-0 bg-[#fdfbf7]/90 backdrop-blur-md border-t border-stone-200 px-6 py-3 flex justify-center gap-6 md:gap-12 items-center z-40 shadow-lg">
-            <a href="{{ route('admin.transactions.index') }}" class="flex flex-col items-center px-3 {{ request()->routeIs('admin.transactions*') ? 'text-[#8b5e3c]' : 'text-slate-400 hover:text-[#8b5e3c]' }}">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012-2h-2a2 2 0 01-2-2z" /></svg>
-                <span class="text-[10px] font-medium mt-1">Transaksi</span>
-            </a>
+        <div class="ad-foot">
+            <button type="button" class="ad-btn ad-btn--ghost" data-ad-close>Batal</button>
+            <button type="submit" class="ad-btn" id="vc-submit">Simpan voucher</button>
+        </div>
+    </form>
+</dialog>
 
-            <a href="{{ route('admin.vouchers.index') }}" class="flex flex-col items-center px-3 {{ request()->routeIs('admin.vouchers*') ? 'text-[#8b5e3c]' : 'text-slate-400 hover:text-[#8b5e3c]' }}">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 010 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 010-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375z" /></svg>
-                <span class="text-[10px] font-medium mt-1">Voucher</span>
-            </a>
+@include('partials.admin-dialog')
+@include('partials.admin-bottom-nav', ['active' => 'vouchers'])
+@endsection
 
-            <a href="{{ route('books.index') }}" class="flex flex-col items-center px-3 {{ request()->routeIs('books*') ? 'text-[#8b5e3c]' : 'text-slate-400 hover:text-[#8b5e3c]' }}">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
-                <span class="text-[10px] font-medium mt-1">Koleksi</span>
-            </a>
+@push('scripts')
+<script>
+    /* konfirmasi sebelum menghapus voucher */
+    document.querySelectorAll('form[data-confirm]').forEach(function (f) {
+        f.addEventListener('submit', function (e) {
+            if (!confirm(f.dataset.confirm)) e.preventDefault();
+        });
+    });
 
-            <a href="{{ route('admin.dashboard') }}" class="flex flex-col items-center px-3 {{ request()->routeIs('admin.dashboard*') ? 'text-[#8b5e3c]' : 'text-slate-400 hover:text-[#8b5e3c]' }}">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                <span class="text-[10px] font-medium mt-1">Admin</span>
-            </a>
-        </nav>
+    (function () {
+        var dlg = document.getElementById('vc-dlg');
+        if (!dlg) return;
+        var form = document.getElementById('vc-form');
+        var $ = function (id) { return document.getElementById(id); };
 
-    </div>
+        var STORE_URL  = @json(route('admin.vouchers.store'));
+        var UPDATE_URL = @json(route('admin.vouchers.update', ['id' => '__ID__']));
+        var REOPEN     = @json($vcReopen ? ['mode' => $vcMode === 'edit-voucher' ? 'edit' : 'create', 'id' => old('_voucher_id')] : null);
 
-    <!-- Tambahkan Alpine.js untuk fungsionalitas popup modal -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-</body>
+        var today = new Date().toLocaleDateString('en-CA');   // yyyy-mm-dd, waktu lokal
+        var mode = 'create', original = '';
 
-</html>
+        function syncLabel() {
+            $('vc-value-label').textContent = $('vc-type').value === 'percentage' ? 'Nilai diskon (%)' : 'Nilai diskon (Rp)';
+        }
+        function syncBooks() {
+            $('vc-books-wrap').hidden = $('vc-scope').value !== 'specific';
+        }
+        function syncMin() {
+            var v = $('vc-expires').value;
+            /* tanggal lama yang sudah lewat tetap boleh disimpan apa adanya (server juga mengizinkan) */
+            $('vc-expires').min = (v && v < today) ? '' : today;
+        }
+        $('vc-type').addEventListener('change', syncLabel);
+        $('vc-scope').addEventListener('change', syncBooks);
+
+        $('vc-expires').addEventListener('change', function () {
+            var v = this.value;
+            if (v && v < today && v !== original) {
+                alert('Tanggal kadaluarsa tidak boleh sebelum hari ini (' + today + ').');
+                this.value = mode === 'edit' ? original : '';
+            }
+            syncMin();
+        });
+
+        function setMode(m, id) {
+            mode = m;
+            var edit = m === 'edit';
+            form.action = edit ? UPDATE_URL.replace('__ID__', id) : STORE_URL;
+            $('vc-method').disabled = !edit;
+            $('vc-modal').value = edit ? 'edit-voucher' : 'create-voucher';
+            $('vc-id').value = edit ? id : '';
+            $('vc-title').textContent = edit ? 'Edit voucher' : 'Buat voucher baru';
+            $('vc-sub').textContent = edit ? 'Perbarui data voucher ini.' : 'Isi data diskon, lalu simpan.';
+            $('vc-submit').textContent = edit ? 'Simpan perubahan' : 'Simpan voucher';
+            $('vc-active-wrap').hidden = !edit;
+            $('vc-active').disabled = !edit;
+        }
+
+        function fill(d) {
+            d = d || {};
+            $('vc-code').value = d.code || '';
+            $('vc-type').value = d.type || 'percentage';
+            $('vc-value').value = d.value != null ? d.value : '';
+            $('vc-scope').value = d.scope || 'all';
+            var sel = (d.books || []).map(String);
+            [].forEach.call(dlg.querySelectorAll('.vc-book input'), function (c) { c.checked = sel.indexOf(c.value) > -1; });
+            $('vc-limit').value = d.usage_limit != null ? d.usage_limit : '';
+            original = d.expires_at || '';
+            $('vc-expires').value = original;
+            $('vc-active').checked = d.is_active !== false;
+            $('vc-used').textContent = mode === 'edit'
+                ? 'Sudah dipakai ' + (d.used_count || 0) + ' kali.'
+                : 'Kosongkan kalau tanpa batas.';
+            var err = dlg.querySelector('.ad-err');
+            if (err) err.remove();
+            syncLabel(); syncBooks(); syncMin();
+        }
+
+        function openVoucher(m, data) {
+            setMode(m, data && data.id);
+            fill(data);
+            adOpen('vc-dlg');
+            $('vc-code').focus();
+        }
+
+        document.addEventListener('click', function (e) {
+            if (e.target.closest('[data-vc-create]')) { e.preventDefault(); openVoucher('create'); return; }
+            var ed = e.target.closest('[data-vc-edit]');
+            if (ed) {
+                e.preventDefault();
+                var d;
+                try { d = JSON.parse(ed.dataset.voucher); } catch (x) { return; }
+                openVoucher('edit', d);
+            }
+        });
+
+        /* cegah klik ganda saat menyimpan */
+        function resetBusy() {
+            delete form.dataset.busy;
+            var b = $('vc-submit');
+            b.disabled = false;
+            b.textContent = mode === 'edit' ? 'Simpan perubahan' : 'Simpan voucher';
+        }
+        form.addEventListener('submit', function (e) {
+            if (form.dataset.busy) { e.preventDefault(); return; }
+            form.dataset.busy = '1';
+            setTimeout(function () { var b = $('vc-submit'); b.disabled = true; b.textContent = 'Menyimpan…'; }, 0);
+        });
+        window.addEventListener('pageshow', function (e) { if (e.persisted) resetBusy(); });
+
+        /* validasi gagal: buka lagi pop-up; isian lama sudah dirender server */
+        syncLabel(); syncBooks();
+        if (REOPEN) {
+            setMode(REOPEN.mode, REOPEN.id);
+            if (REOPEN.mode === 'edit') $('vc-active').checked = {{ old('is_active') ? 'true' : 'false' }};
+            syncMin();
+            adOpen('vc-dlg');
+        } else {
+            syncMin();
+        }
+    })();
+</script>
+@endpush

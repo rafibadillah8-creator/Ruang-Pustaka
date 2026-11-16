@@ -69,4 +69,24 @@ class UserController extends Controller
 
         return view($viewName, compact('book'));
     }
+
+    public function adminIndex(\Illuminate\Http\Request $request)
+{
+    $q = trim((string) $request->query('q', ''));
+
+    $users = \App\Models\User::query()
+        ->when($q !== '', fn ($query) => $query->where(function ($w) use ($q) {
+            $w->where('name', 'like', "%{$q}%")
+              ->orWhere('email', 'like', "%{$q}%");
+        }))
+        ->latest()
+        ->paginate(10)
+        ->withQueryString();
+
+    return view('admin.users', [
+        'users' => $users,
+        'q'     => $q,
+        'total' => \App\Models\User::count(),
+    ]);
+}
 }

@@ -27,11 +27,12 @@ class RestrictNgrokTunnelAccess
             }
         }
 
-        if ($usesNgrokHost && (
-            !$request->isMethod('post')
-            || !$request->is('api/midtrans/notification')
-        )) {
-            abort(404);
+        if ($usesNgrokHost) {
+            if ($request->is('api/midtrans/notification')) {
+                if (!$request->isMethod('post')) {
+                    abort(404);
+                }
+            }
         }
 
         return $next($request);

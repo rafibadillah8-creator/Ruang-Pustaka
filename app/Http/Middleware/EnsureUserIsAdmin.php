@@ -13,7 +13,7 @@ class EnsureUserIsAdmin
         $user = $request->user();
 
         abort_unless(
-            $user && ($user->role === 'admin' || $user->email === 'rafibadillah8@gmail.com'),
+            $user && $user->isAdmin(),
             403
         );
 

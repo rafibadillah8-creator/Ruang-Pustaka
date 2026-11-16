@@ -134,7 +134,7 @@ class MidtransNotificationTest extends TestCase
             ->assertOk();
     }
 
-    public function test_payment_status_lookup_failure_is_reported_instead_of_appearing_pending(): void
+    public function test_order_not_yet_visible_in_midtrans_remains_pending_without_false_account_error(): void
     {
         $order = $this->createPaymentOrder();
         $gateway = Mockery::mock(MidtransGateway::class);
@@ -148,10 +148,19 @@ class MidtransNotificationTest extends TestCase
             ->postJson('/books/' . $order->book_id . '/check-payment', [
                 'order_id' => $order->order_id,
             ])
-            ->assertStatus(503)
-            ->assertJsonPath('status_unavailable', true)
-            ->assertJsonPath('pending', false)
-            ->assertJsonPath('message', 'Order tidak ditemukan oleh akun Midtrans yang dipakai aplikasi. Cocokkan Merchant ID serta pasangan Sandbox Client Key dan Server Key dengan akun transaksi. Jangan bayar lagi.');
+            ->assertOk()
+            ->assertJsonPath('status_unavailable', false)
+            ->assertJsonPath('pending', true)
+            ->assertJsonPath('message', 'Transaksi belum muncul di Status API Midtrans. Selesaikan pembayaran pada popup Midtrans; status akan diperiksa ulang. Jangan bayar lagi.');
+
+        $this->assertDatabaseHas('payment_orders', [
+            'id' => $order->id,
+            'status' => 'pending',
+        ]);
+        $this->assertDatabaseMissing('transactions', [
+            'user_id' => $order->user_id,
+            'book_id' => $order->book_id,
+        ]);
     }
 
     public function test_payment_status_checks_only_the_requested_order_and_grants_access(): void

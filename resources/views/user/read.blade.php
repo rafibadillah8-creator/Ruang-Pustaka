@@ -11,29 +11,29 @@
     <!-- Palet warna disamakan dengan tema situs (wine / gold / ink / parchment) -->
     <style type="text/tailwindcss">
         @theme {
-            --color-parchment: #FAF6EE;
+            --color-parchment: #F4F7F6;
 
-            --color-ink-900: #1C1410;
-            --color-ink-800: #2A1E18;
+            --color-ink-900: #1F2937;
+            --color-ink-800: #374151;
 
-            --color-wine-50:  #FBF3F5;
-            --color-wine-100: #F3E1E6;
-            --color-wine-200: #E3C0CA;
-            --color-wine-300: #CC93A3;
-            --color-wine-400: #A85E74;
-            --color-wine-500: #863F56;
-            --color-wine-600: #6B2C41;
-            --color-wine-700: #551F32;
-            --color-wine-800: #401627;
-            --color-wine-900: #2E0F1B;
+            --color-wine-50:  #F1F7F4;
+            --color-wine-100: #E2ECE9;
+            --color-wine-200: #C9DDC4;
+            --color-wine-300: #9CC495;
+            --color-wine-400: #6FA566;
+            --color-wine-500: #4A8340;
+            --color-wine-600: #3A6E33;
+            --color-wine-700: #2D5A27;
+            --color-wine-800: #234A1F;
+            --color-wine-900: #183615;
 
-            --color-gold-50:  #FCF7E8;
-            --color-gold-100: #F7EBC3;
-            --color-gold-200: #EFD888;
-            --color-gold-300: #E4C158;
-            --color-gold-400: #D9AE3E;
-            --color-gold-500: #C1922A;
-            --color-gold-600: #9C7420;
+            --color-gold-50:  #F1F8EF;
+            --color-gold-100: #E0EFDC;
+            --color-gold-200: #C6E2C0;
+            --color-gold-300: #A9D6A1;
+            --color-gold-400: #8FC987;
+            --color-gold-500: #4F8F46;
+            --color-gold-600: #2D5A27;
         }
     </style>
 
@@ -71,16 +71,16 @@
             z-index: 10;
         }
     </style>
+    {{-- Tema bersama Ruang Baca Malam (terang/gelap) --}}
+    @include('partials.rp-skin')
 </head>
 
 <body class="bg-parchment text-ink-900 min-h-screen pb-16 antialiased" oncontextmenu="return false;">
 
     <!-- Navbar Konsisten -->
     <nav class="border-b border-wine-900 bg-gradient-to-r from-wine-900 via-ink-900 to-wine-900 px-6 py-4 flex justify-between items-center sticky top-0 z-50 shadow-md">
-        <a href="{{ url('/') }}" class="text-xl font-bold text-gold-400 hover:text-gold-300 flex items-center gap-2 transition">
-            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-            </svg>
+        <a href="{{ url('/') }}" class="text-xl font-bold text-gold-400 hover:text-gold-300 flex items-center gap-2.5 transition">
+            <img src="{{ asset('images/logo-tunas.svg') }}" alt="Logo Ruang Pustaka" class="h-9 w-9 object-contain">
             <span class="font-serif">Ruang Pustaka</span>
         </a>
 
@@ -98,11 +98,17 @@
     <!-- Konten Utama -->
     <main class="max-w-4xl mx-auto px-6 pt-8 space-y-6">
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <a href="{{ route('books.show', $book->id) }}" class="inline-flex items-center gap-2 text-xs font-semibold text-wine-700 hover:text-wine-900 transition bg-white border border-wine-200 px-4 py-2.5 rounded-2xl shadow-sm">
+            @php
+                // Datang dari halaman Buku Saya? Maka tombol kembali menuju ke sana, bukan ke detail buku.
+                $fromMyBooks = request()->query('from') === 'buku-saya';
+                $backUrl = $fromMyBooks ? url('/my-books') : route('books.show', $book->id);
+                $backLabel = $fromMyBooks ? 'Kembali ke Buku Saya' : 'Kembali ke Detail Buku';
+            @endphp
+            <a href="{{ $backUrl }}" class="inline-flex items-center gap-2 text-xs font-semibold text-wine-700 hover:text-wine-900 transition bg-white border border-wine-200 px-4 py-2.5 rounded-2xl shadow-sm">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
                 </svg>
-                Kembali ke Detail Buku
+                {{ $backLabel }}
             </a>
 
             <div class="bg-gold-50 border border-gold-300 text-wine-800 px-4 py-2 rounded-2xl text-xs font-semibold flex items-center gap-2 shadow-xs">
@@ -185,7 +191,16 @@
     <script>
         @php
             $rawPdf = $book->file_pdf ?? $book->file_path ?? '';
-            $pdfRelUrl = !empty($rawPdf) ? '/storage/' . ltrim($rawPdf, '/') : '';
+            if ($rawPdf === 'db') {
+                // PDF disimpan di database (tabel book_files), disajikan lewat route books.pdf
+                $pdfRelUrl = route('books.pdf', $book->id, false);
+            } elseif (preg_match('#^https?://#i', (string) $rawPdf)) {
+                // Link luar
+                $pdfRelUrl = $rawPdf;
+            } else {
+                // File lama di storage/app/public
+                $pdfRelUrl = !empty($rawPdf) ? '/storage/' . ltrim($rawPdf, '/') : '';
+            }
         @endphp
 
         const pdfUrl = "{{ $pdfRelUrl }}";
@@ -217,7 +232,7 @@
                 bgClass = 'bg-emerald-600 text-white';
                 iconSvg = '<svg class="w-4 h-4 text-emerald-100 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>';
             } else if (type === 'warning') {
-                bgClass = 'bg-gold-500 text-ink-900';
+                bgClass = 'bg-gold-400 text-ink-900';
                 iconSvg = '<svg class="w-4 h-4 text-ink-900 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>';
             }
 
@@ -412,7 +427,7 @@
             }).catch(function(error) {
                 console.error('Gagal memuat PDF:', error);
                 if (loadingText) {
-                    loadingText.textContent = 'Gagal memuat berkas PDF. Pastikan file tersedia di folder storage.';
+                    loadingText.textContent = 'Gagal memuat berkas PDF. Pastikan file tersedia dan kamu sudah login.';
                     loadingText.className = 'text-xs font-semibold text-red-500 py-10';
                 }
             });
