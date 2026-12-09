@@ -44,6 +44,14 @@ class VoucherController extends Controller
             return response()->json(['success' => false, 'message' => 'Voucher sudah tidak berlaku atau kadaluarsa.'], 422);
         }
 
+        if ($user && !$voucher->canBeUsedByUser($user->id)) {
+            $limit = $voucher->per_user_limit;
+            return response()->json([
+                'success' => false,
+                'message' => "Voucher ini hanya bisa dipakai {$limit} kali per akun, dan kamu sudah memakainya."
+            ], 422);
+        }
+
         if (!$voucher->appliesTo($book)) {
             return response()->json(['success' => false, 'message' => 'Voucher ini tidak berlaku untuk buku ini.'], 422);
         }

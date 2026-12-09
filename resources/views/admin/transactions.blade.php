@@ -208,13 +208,48 @@
 
     <!-- Tabel Transaksi / Riwayat -->
     <div class="bg-[var(--rp-surface)] border border-[var(--rp-line)] rounded-3xl p-6 shadow-sm">
-        <h3 class="text-sm font-bold text-[var(--rp-ink)] mb-4">Riwayat Transaksi Masuk</h3>
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h3 class="text-sm font-bold text-[var(--rp-ink)]">Riwayat Transaksi Masuk</h3>
+            @if(isset($transactions) && $transactions->count() > 0)
+                <div class="flex items-center gap-3">
+                    <span id="selected-transaction-count" class="text-xs text-[var(--rp-soft)]">0 transaksi dipilih</span>
+                    <form id="transaction-bulk-delete-form" method="POST" action="{{ route('admin.transactions.bulk-delete') }}">
+                        @csrf
+                        @method('DELETE')
+                        <button id="delete-selected-transactions" type="submit" disabled
+                            class="rounded-full bg-red-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50">
+                            Hapus yang dipilih
+                        </button>
+                    </form>
+                </div>
+            @endif
+        </div>
+
+        @if(session('success'))
+            <p class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800" role="status">{{ session('success') }}</p>
+        @endif
+        @if($errors->any())
+            <p class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700" role="alert">{{ $errors->first() }}</p>
+        @endif
 
         @if(isset($transactions) && $transactions->count() > 0)
+            @php
+                // Harga asli buku + kode voucher yang dipakai (dari pesanan lunas milik user & buku yang sama)
+                $trxBookPrice = \App\Models\Book::whereIn('id', $transactions->pluck('book_id')->filter()->unique())->pluck('price', 'id');
+                $trxVoucher = \App\Models\PaymentOrder::where('status', 'paid')
+                    ->whereNotNull('voucher_code')
+                    ->whereIn('user_id', $transactions->pluck('user_id')->unique())
+                    ->whereIn('book_id', $transactions->pluck('book_id')->filter()->unique())
+                    ->get()->keyBy(fn ($o) => $o->user_id . '-' . $o->book_id);
+            @endphp
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="border-b border-[var(--rp-line)] text-[11px] text-[var(--rp-soft)] uppercase tracking-wider">
+                            <th class="py-3 px-4 font-semibold">
+                                <input id="select-all-transactions" type="checkbox" aria-label="Pilih semua transaksi"
+                                    class="h-4 w-4 cursor-pointer accent-emerald-700">
+                            </th>
                             <th class="py-3 px-4 font-semibold">No</th>
                             <th class="py-3 px-4 font-semibold">ID Transaksi</th>
                             <th class="py-3 px-4 font-semibold">Judul Buku / Item</th>
@@ -227,13 +262,32 @@
                     <tbody class="divide-y divide-[var(--rp-line)] text-xs text-[var(--rp-ink)]">
                         @foreach($transactions as $index => $trx)
                             <tr class="hover:bg-[var(--rp-surface2)]/50 transition">
+                                <td class="py-3.5 px-4">
+                                    <input type="checkbox" name="transaction_ids[]" value="{{ $trx->id }}"
+                                        form="transaction-bulk-delete-form" aria-label="Pilih transaksi TRX-{{ $trx->id }}"
+                                        class="transaction-select h-4 w-4 cursor-pointer accent-emerald-700">
+                                </td>
                                 <td class="py-3.5 px-4 font-medium text-[var(--rp-soft)]">{{ $index + 1 }}</td>
                                 <td class="py-3.5 px-4 font-mono text-[var(--rp-soft)]">#TRX-{{ $trx->id ?? ($index + 1001) }}</td>
                                 <td class="py-3.5 px-4 font-bold">{{ $trx->title }}</td>
                                 <td class="py-3.5 px-4 text-[var(--rp-soft)]">{{ $trx->author }}</td>
                                 <td class="py-3.5 px-4">{{ $trx->user->name ?? 'Anggota Perpustakaan' }}</td>
                                 <td class="py-3.5 px-4 text-[var(--rp-soft)]">{{ $trx->created_at->format('d M Y, H:i') }}</td>
-                                <td class="py-3.5 px-4 text-right font-bold text-[var(--rp-link)]">Rp {{ number_format($trx->price, 0, ',', '.') }}</td>
+                                @php
+                                    $vch   = $trxVoucher[$trx->user_id . '-' . $trx->book_id] ?? null;
+                                    $orig  = (float) ($trxBookPrice[$trx->book_id] ?? 0);
+                                    $paid  = (float) $trx->price;
+                                    $disc  = $vch && $orig > $paid;
+                                @endphp
+                                <td class="py-3.5 px-4 text-right font-bold text-[var(--rp-link)]">
+                                    @if($disc)
+                                        <div class="text-[11px] font-medium text-[var(--rp-soft)] line-through">Rp {{ number_format($orig, 0, ',', '.') }}</div>
+                                    @endif
+                                    <div>{{ $paid > 0 ? 'Rp ' . number_format($paid, 0, ',', '.') : 'Gratis' }}</div>
+                                    @if($disc)
+                                        <div class="text-[10px] font-medium text-[var(--rp-soft)]">Voucher {{ $vch->voucher_code }}</div>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -259,6 +313,43 @@
         r.dataset.theme = n;
         try { localStorage.setItem('rp-theme', n); } catch (e) { }
     });
+</script>
+<script>
+    (function () {
+        const form = document.getElementById('transaction-bulk-delete-form');
+        if (!form) return;
+
+        const selectAll = document.getElementById('select-all-transactions');
+        const checkboxes = Array.from(document.querySelectorAll('.transaction-select'));
+        const button = document.getElementById('delete-selected-transactions');
+        const countLabel = document.getElementById('selected-transaction-count');
+
+        function updateSelection() {
+            const selectedCount = checkboxes.filter(checkbox => checkbox.checked).length;
+            button.disabled = selectedCount === 0;
+            countLabel.textContent = selectedCount + ' transaksi dipilih';
+            selectAll.checked = checkboxes.length > 0 && selectedCount === checkboxes.length;
+            selectAll.indeterminate = selectedCount > 0 && selectedCount < checkboxes.length;
+        }
+
+        selectAll.addEventListener('change', function () {
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = selectAll.checked;
+            });
+            updateSelection();
+        });
+        checkboxes.forEach(checkbox => checkbox.addEventListener('change', updateSelection));
+        form.addEventListener('submit', function (event) {
+            const selectedCount = checkboxes.filter(checkbox => checkbox.checked).length;
+            if (!selectedCount || !window.confirm(
+                'Yakin ingin menghapus ' + selectedCount + ' transaksi terpilih secara permanen? Data yang dihapus tidak dapat dipulihkan dan laporan pendapatan akan berubah.'
+            )) {
+                event.preventDefault();
+            }
+        });
+
+        updateSelection();
+    })();
 </script>
 <script>
     (function () {

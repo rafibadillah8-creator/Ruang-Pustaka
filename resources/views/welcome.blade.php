@@ -88,6 +88,7 @@
                         </svg>
                         Profil
                     </a>
+                    @if (!Auth::user()->isAdmin())
                     <a role="menuitem" href="{{ route('books.myBooks') }}"
                         class="flex items-center gap-3 px-4 py-2.5 text-xs font-medium text-wine-100 hover:text-gold-400 hover:bg-wine-800/60 transition-colors">
                         <svg class="w-4 h-4 shrink-0 text-gold-400/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -104,6 +105,7 @@
                         </svg>
                         Wishlist
                     </a>
+                    @endif
                     <hr class="border-wine-800/80 my-1.5">
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
@@ -232,7 +234,8 @@
     .rp-ledge { position: absolute; z-index: 1; left: 1px; right: 1px; bottom: 1px; height: 28px; border-radius: 0 0 19px 19px; background: linear-gradient(180deg, #4F8F46, #234A1F); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .2) }
     .rp-niche::after { content: ""; position: absolute; z-index: 2; left: 50%; bottom: 22px; width: 58%; height: 14px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(16, 40, 28, .5), transparent); transition: transform .45s, opacity .45s; pointer-events: none }
     .rp-card:hover .rp-niche::after { transform: translateX(-50%) scale(.75); opacity: .5 }
-    .rp-niche .rp-cover { position: absolute; z-index: 3; left: 50%; bottom: 28px; width: 66%; aspect-ratio: 3/4; transform: translateX(-50%); transform-origin: 50% 100%; overflow: hidden; border-radius: 3px 7px 7px 3px; background: var(--tint); box-shadow: 0 14px 18px -12px rgba(16, 40, 28, .7); transition: transform .45s cubic-bezier(.2, .8, .2, 1), box-shadow .35s }
+    .rp-niche .rp-cover { display: block; position: absolute; z-index: 3; left: 50%; bottom: 28px; width: 66%; aspect-ratio: 3/4; transform: translateX(-50%); transform-origin: 50% 100%; overflow: hidden; border-radius: 3px 7px 7px 3px; background: var(--tint); box-shadow: 0 14px 18px -12px rgba(16, 40, 28, .7); transition: transform .45s cubic-bezier(.2, .8, .2, 1), box-shadow .35s }
+    .rp-niche .rp-cover img { width: 100%; height: 100%; object-fit: cover; display: block }
     .rp-card:hover .rp-niche .rp-cover { transform: perspective(700px) translateX(-50%) translateY(-12px) rotateY(-9deg); box-shadow: 10px 22px 24px -14px rgba(16, 40, 28, .65) }
     .rp-fb { position: absolute; inset: 0; display: flex; align-items: flex-end; padding: 12px 10px; color: #fff; font: 700 14px/1.15 'Fraunces', Georgia, serif; background: linear-gradient(160deg, var(--tint), color-mix(in srgb, var(--tint) 55%, #000)) }
     .rp-rib { position: absolute; z-index: 4; top: 0; right: 16px; width: 22px; height: 46px; padding-top: 8px; display: grid; place-items: start center; font-style: normal; font-size: 12px; font-weight: 700; color: #fff; background: #3F5B4A; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%) }
@@ -283,10 +286,13 @@
     html:not([data-theme="dark"]) body.bg-parchment { background-image: none }
 
     .rp-hero { box-shadow: 0 34px 60px -42px rgba(16, 40, 28, .45) !important; border-color: var(--rp-line) !important }
-    .rp-s1 { --s1-ink: #1F2937; --s1-soft: #4B5563; --s1-line: #D5E1DC; background: radial-gradient(560px 340px at 76% 66%, rgba(79, 143, 70, .20), transparent 70%), linear-gradient(180deg, #fff, #fff) }
-    html[data-theme="dark"] .rp-s1 { --s1-ink: #EEF4F0; --s1-soft: #B9CCC3; --s1-line: rgba(255, 255, 255, .14); background: radial-gradient(560px 340px at 76% 66%, rgba(79, 143, 70, .16), transparent 70%), linear-gradient(135deg, #1B3517, #142B12 55%, #0F2410) }
+    .rp-hero.rp-has-svg::before { display: none }
+    .rp-s1 { --s1-ink: #1F2937; --s1-soft: #4B5563; --s1-line: #D5E1DC; --s1-stat1: #234A1F; --s1-stat2: #4F8F46; background: radial-gradient(560px 340px at 76% 66%, rgba(79, 143, 70, .20), transparent 70%), linear-gradient(180deg, #fff, #fff) }
+    html[data-theme="dark"] .rp-s1 { --s1-ink: #EEF4F0; --s1-soft: #B9CCC3; --s1-line: rgba(255, 255, 255, .14); --s1-stat1: #8FC987; --s1-stat2: #A9D6A1; background: radial-gradient(560px 340px at 76% 66%, rgba(79, 143, 70, .16), transparent 70%), linear-gradient(135deg, #1B3517, #142B12 55%, #0F2410) }
     .rp-s1-h { color: var(--s1-ink) }
     .rp-s1-p { color: var(--s1-soft) }
+    .rp-s1-stat1 { color: var(--s1-stat1) }
+    .rp-s1-stat2 { color: var(--s1-stat2) }
     .rp-s1-badge { background: #E2ECE9; color: #2D5A27; border: 1px solid #C5D9D1 }
     html[data-theme="dark"] .rp-s1-badge { background: rgba(79, 143, 70, .14); color: #A9D6A1; border-color: rgba(79, 143, 70, .35) }
     .rp-cta { background: linear-gradient(90deg, #2D5A27, #3F7D37); color: #FFFFFF; box-shadow: 0 12px 22px -14px rgba(45, 90, 39, .85); transition: transform .2s, box-shadow .2s; cursor: pointer }
@@ -307,6 +313,201 @@
     .rp-s1 .rp-resume i { background: rgba(16, 40, 28, .10) }
     html[data-theme="dark"] .rp-s1 .rp-resume i { background: rgba(255, 255, 255, .18) }
     .rp-s1 .rp-resume i b { background: #4F8F46 }
+
+    /* ===== Latar SVG Banner 1 (Mercusuar - AI Studio) ===== */
+    .rp-bg-layer { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden }
+    .rp-bg-layer .rp-ms-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
+    .rp-bg-layer #ms-switcher { display: none !important }
+    .rp-ms-svg .ms-time-layer { opacity: 0; pointer-events: none; transition: opacity .65s ease }
+    .rp-bg-scrim { position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: background .45s ease }
+
+    /* Mode Siang (eksplisit atau auto saat tema terang) */
+    .rp-s1[data-hero-bg="siang"] #ms-siang,
+    html:not([data-theme="dark"]) .rp-s1[data-hero-bg="auto"] #ms-siang { opacity: 1 }
+    .rp-s1[data-hero-bg="siang"],
+    html:not([data-theme="dark"]) .rp-s1[data-hero-bg="auto"] {
+        --s1-ink: #1F2937; --s1-soft: #374151; --s1-line: rgba(31, 41, 55, .14); --s1-stat1: #234A1F; --s1-stat2: #3F7D37;
+    }
+    .rp-s1[data-hero-bg="siang"] .rp-bg-scrim,
+    html:not([data-theme="dark"]) .rp-s1[data-hero-bg="auto"] .rp-bg-scrim {
+        background: linear-gradient(90deg, rgba(244, 248, 250, .92) 0%, rgba(244, 248, 250, .78) 44%, rgba(244, 248, 250, .14) 74%, transparent 100%);
+    }
+    @media(max-width:767px) {
+        .rp-s1[data-hero-bg="siang"] .rp-bg-scrim,
+        html:not([data-theme="dark"]) .rp-s1[data-hero-bg="auto"] .rp-bg-scrim {
+            background: linear-gradient(180deg, rgba(244, 248, 250, .92) 0%, rgba(244, 248, 250, .82) 66%, rgba(244, 248, 250, .38) 100%);
+        }
+    }
+    .rp-s1[data-hero-bg="siang"] .rp-s1-badge,
+    html:not([data-theme="dark"]) .rp-s1[data-hero-bg="auto"] .rp-s1-badge {
+        background: rgba(226, 236, 233, .92); color: #2D5A27; border-color: #B8CFC6;
+    }
+    .rp-s1[data-hero-bg="siang"] .rp-info,
+    html:not([data-theme="dark"]) .rp-s1[data-hero-bg="auto"] .rp-info {
+        background: rgba(255, 255, 255, .86); color: #374151; border-color: #C8D8D2;
+    }
+    .rp-s1[data-hero-bg="siang"] .rp-trustrow svg,
+    html:not([data-theme="dark"]) .rp-s1[data-hero-bg="auto"] .rp-trustrow svg { color: #2D5A27 }
+
+    /* Mode Sore (Senja) */
+    .rp-s1[data-hero-bg="sore"] #ms-sore { opacity: 1 }
+    .rp-s1[data-hero-bg="sore"] {
+        --s1-ink: #FFF7F0; --s1-soft: #F2D8C8; --s1-line: rgba(255, 224, 194, .25); --s1-stat1: #FFD17E; --s1-stat2: #A9D6A1;
+    }
+    .rp-s1[data-hero-bg="sore"] .rp-bg-scrim {
+        background: linear-gradient(90deg, rgba(28, 16, 28, .86) 0%, rgba(36, 20, 32, .64) 46%, rgba(36, 20, 32, .14) 75%, transparent 100%);
+    }
+    @media(max-width:767px) {
+        .rp-s1[data-hero-bg="sore"] .rp-bg-scrim {
+            background: linear-gradient(180deg, rgba(28, 16, 28, .88) 0%, rgba(36, 20, 32, .72) 68%, rgba(36, 20, 32, .42) 100%);
+        }
+    }
+    .rp-s1[data-hero-bg="sore"] .rp-s1-badge { background: rgba(242, 165, 107, .20); color: #FFD17E; border-color: rgba(255, 209, 126, .45) }
+    .rp-s1[data-hero-bg="sore"] .rp-info { background: rgba(18, 10, 18, .48); color: #F2D8C8; border-color: rgba(255, 224, 194, .22) }
+    .rp-s1[data-hero-bg="sore"] .rp-info svg,
+    .rp-s1[data-hero-bg="sore"] .rp-trustrow svg { color: #FFD17E }
+    .rp-s1[data-hero-bg="sore"] .rp-resume { background: rgba(18, 10, 18, .48) }
+    .rp-s1[data-hero-bg="sore"] .rp-resume .text-gold-400 { color: #FFD17E }
+
+    /* Mode Malam (eksplisit atau auto saat tema gelap) */
+    .rp-s1[data-hero-bg="malam"] #ms-malam,
+    html[data-theme="dark"] .rp-s1[data-hero-bg="auto"] #ms-malam { opacity: 1 }
+    .rp-s1[data-hero-bg="malam"],
+    html[data-theme="dark"] .rp-s1[data-hero-bg="auto"] {
+        --s1-ink: #EEF4F0; --s1-soft: #C2D4CE; --s1-line: rgba(255, 255, 255, .18); --s1-stat1: #8FC987; --s1-stat2: #A9D6A1;
+    }
+    .rp-s1[data-hero-bg="malam"] .rp-bg-scrim,
+    html[data-theme="dark"] .rp-s1[data-hero-bg="auto"] .rp-bg-scrim {
+        background: linear-gradient(90deg, rgba(5, 9, 20, .84) 0%, rgba(5, 9, 20, .58) 46%, rgba(5, 9, 20, .12) 75%, transparent 100%);
+    }
+    @media(max-width:767px) {
+        .rp-s1[data-hero-bg="malam"] .rp-bg-scrim,
+        html[data-theme="dark"] .rp-s1[data-hero-bg="auto"] .rp-bg-scrim {
+            background: linear-gradient(180deg, rgba(5, 9, 20, .86) 0%, rgba(5, 9, 20, .70) 68%, rgba(5, 9, 20, .40) 100%);
+        }
+    }
+    .rp-s1[data-hero-bg="malam"] .rp-s1-badge,
+    html[data-theme="dark"] .rp-s1[data-hero-bg="auto"] .rp-s1-badge {
+        background: rgba(79, 143, 70, .22); color: #A9D6A1; border-color: rgba(143, 201, 135, .42);
+    }
+    .rp-s1[data-hero-bg="malam"] .rp-info,
+    html[data-theme="dark"] .rp-s1[data-hero-bg="auto"] .rp-info {
+        background: rgba(7, 15, 24, .52); color: #C2D4CE; border-color: rgba(255, 255, 255, .16);
+    }
+    .rp-s1[data-hero-bg="malam"] .rp-info svg,
+    .rp-s1[data-hero-bg="malam"] .rp-trustrow svg,
+    html[data-theme="dark"] .rp-s1[data-hero-bg="auto"] .rp-info svg,
+    html[data-theme="dark"] .rp-s1[data-hero-bg="auto"] .rp-trustrow svg { color: #A9D6A1 }
+    .rp-s1[data-hero-bg="malam"] .rp-resume,
+    html[data-theme="dark"] .rp-s1[data-hero-bg="auto"] .rp-resume { background: rgba(7, 15, 24, .52) }
+    .rp-s1[data-hero-bg="malam"] .rp-resume .text-gold-400,
+    html[data-theme="dark"] .rp-s1[data-hero-bg="auto"] .rp-resume .text-gold-400 { color: #A9D6A1 }
+
+    /* ===== Latar SVG Banner 2 (Voucher - Hutan & Sungai) ===== */
+    .rp-bg-layer .rp-vp-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
+    .rp-vp-svg .vp-time-layer { opacity: 0; pointer-events: none; transition: opacity .65s ease }
+    .rp-vslide[data-v-bg="siang"] #vp-siang,
+    html:not([data-theme="dark"]) .rp-vslide[data-v-bg="auto"] #vp-siang { opacity: 1 }
+    .rp-vslide[data-v-bg="sore"] #vp-sore { opacity: 1 }
+    .rp-vslide[data-v-bg="malam"] #vp-malam,
+    html[data-theme="dark"] .rp-vslide[data-v-bg="auto"] #vp-malam { opacity: 1 }
+
+    .rp-vslide:not([data-v-bg="none"]) { --s1-ink: #EEF4F0; --s1-soft: #D3E3DC }
+    .rp-vslide[data-v-bg="siang"] .rp-bg-scrim,
+    html:not([data-theme="dark"]) .rp-vslide[data-v-bg="auto"] .rp-bg-scrim {
+        background: linear-gradient(90deg, rgba(13, 28, 23, .84) 0%, rgba(13, 28, 23, .52) 48%, rgba(13, 28, 23, .10) 100%);
+    }
+    .rp-vslide[data-v-bg="sore"] { --s1-ink: #FFF7F0; --s1-soft: #F2D8C8 }
+    .rp-vslide[data-v-bg="sore"] .rp-bg-scrim {
+        background: linear-gradient(90deg, rgba(28, 16, 24, .84) 0%, rgba(28, 16, 24, .52) 48%, rgba(28, 16, 24, .10) 100%);
+    }
+    .rp-vslide[data-v-bg="sore"] .rp-s1-badge { background: rgba(242, 165, 107, .22); color: #FFD17E; border-color: rgba(255, 209, 126, .45) }
+    .rp-vslide[data-v-bg="malam"] .rp-bg-scrim,
+    html[data-theme="dark"] .rp-vslide[data-v-bg="auto"] .rp-bg-scrim {
+        background: linear-gradient(90deg, rgba(5, 13, 18, .82) 0%, rgba(5, 13, 18, .48) 48%, rgba(5, 13, 18, .10) 100%);
+    }
+    .rp-vslide:not([data-v-bg="none"]):not([data-v-bg="sore"]) .rp-s1-badge {
+        background: rgba(79, 143, 70, .24); color: #B6E8CE; border-color: rgba(156, 216, 193, .45);
+    }
+    .rp-vslide:not([data-v-bg="none"]) .rp-vc { background: rgba(11, 24, 19, .70); border-color: #8FC987; backdrop-filter: blur(8px) }
+    .rp-vslide:not([data-v-bg="none"]) .rp-vc-ico { background: rgba(143, 201, 135, .18); color: #B6E8CE }
+    .rp-vslide:not([data-v-bg="none"]) .rp-vc-label,
+    .rp-vslide:not([data-v-bg="none"]) .rp-vc-exp { color: #D3E3DC }
+    .rp-vslide:not([data-v-bg="none"]) .rp-vc-code { color: #E6F5E8; background: rgba(143, 201, 135, .18); border-color: rgba(143, 201, 135, .4) }
+    .rp-vslide:not([data-v-bg="none"]) .rp-vc-all { background: rgba(11, 24, 19, .55); color: #B6E8CE; border-color: #8FC987 }
+    .rp-vslide:not([data-v-bg="none"]) .rp-vc-all:hover { background: #8FC987; color: #0F1714 }
+
+    /* Kartu voucher bergaya tiket presisi (pengganti border putus-putus monoton) */
+    .rp-vticket { position: relative; max-width: 470px; width: 100%; border-radius: 18px; overflow: hidden; background: rgba(11, 24, 19, .74); border: 1px solid rgba(182, 232, 206, .30); box-shadow: 0 20px 36px -18px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px) }
+    .rp-vslide[data-v-bg="sore"] .rp-vticket { background: rgba(28, 16, 24, .76); border-color: rgba(255, 209, 126, .32) }
+    .rp-vslide[data-v-bg="none"] .rp-vticket { background: #fff; border-color: #C5D9D1; box-shadow: 0 14px 28px -18px rgba(16, 40, 28, .35) }
+    html[data-theme="dark"] .rp-vslide[data-v-bg="none"] .rp-vticket { background: rgba(0, 0, 0, .42); border-color: rgba(143, 201, 135, .38) }
+
+    .rp-vt-main { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 18px }
+    .rp-vt-left { display: flex; align-items: center; gap: 12px; min-width: 0 }
+    .rp-vt-ico { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(182, 232, 206, .16); color: #B6E8CE; border: 1px solid rgba(182, 232, 206, .25) }
+    .rp-vslide[data-v-bg="sore"] .rp-vt-ico { background: rgba(255, 209, 126, .16); color: #FFD17E; border-color: rgba(255, 209, 126, .28) }
+    .rp-vslide[data-v-bg="none"] .rp-vt-ico { background: #E2ECE9; color: #2D5A27; border-color: #C5D9D1 }
+    html[data-theme="dark"] .rp-vslide[data-v-bg="none"] .rp-vt-ico { background: rgba(143, 201, 135, .15); color: #A9D6A1; border-color: rgba(143, 201, 135, .3) }
+
+    .rp-vt-lbl { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #C5DBD2 }
+    .rp-vslide[data-v-bg="sore"] .rp-vt-lbl { color: #F0D2BF }
+    .rp-vslide[data-v-bg="none"] .rp-vt-lbl { color: #4B5563 }
+    html[data-theme="dark"] .rp-vslide[data-v-bg="none"] .rp-vt-lbl { color: #C9D8D0 }
+
+    .rp-vt-coderow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 5px }
+    .rp-vt-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 16px; font-weight: 800; letter-spacing: .09em; color: #F2FBF7; background: rgba(255, 255, 255, .10); border: 1px solid rgba(182, 232, 206, .32); padding: 4px 11px; border-radius: 9px; user-select: text; -webkit-user-select: text; cursor: text }
+    .rp-vslide[data-v-bg="sore"] .rp-vt-code { border-color: rgba(255, 209, 126, .35) }
+    .rp-vslide[data-v-bg="none"] .rp-vt-code { color: #14391D; background: #E4F4E7; border-color: #B9D9BE }
+    html[data-theme="dark"] .rp-vslide[data-v-bg="none"] .rp-vt-code { color: #E6F5E8; background: rgba(143, 201, 135, .18); border-color: rgba(143, 201, 135, .4) }
+
+    .rp-vt-copy { display: inline-flex; align-items: center; gap: 5px; background: #2D5A27; color: #fff; font-weight: 700; font-size: 12px; padding: 6px 12px; border-radius: 9px; cursor: pointer; border: 1px solid rgba(182, 232, 206, .35); transition: background .2s, transform .15s }
+    .rp-vt-copy:hover { background: #3F7D37; transform: translateY(-1px) }
+    .rp-vslide[data-v-bg="sore"] .rp-vt-copy { background: #B8613C; border-color: rgba(255, 209, 126, .4) }
+    .rp-vslide[data-v-bg="sore"] .rp-vt-copy:hover { background: #C96E47 }
+
+    .rp-vt-disc { flex: none; padding: 5px 12px; border-radius: 999px; font-size: 10.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; background: #B6E8CE; color: #0E241C; box-shadow: 0 4px 12px -4px rgba(0, 0, 0, .35) }
+    .rp-vslide[data-v-bg="sore"] .rp-vt-disc { background: #FFD17E; color: #261419 }
+
+    .rp-vt-tear { position: relative; border-top: 1px dashed rgba(255, 255, 255, .20); padding: 9px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: rgba(0, 0, 0, .18) }
+    .rp-vt-tear::before, .rp-vt-tear::after { content: ""; position: absolute; top: -7px; width: 13px; height: 13px; border-radius: 50%; background: rgba(13, 28, 23, .92); border: 1px solid rgba(182, 232, 206, .28) }
+    .rp-vt-tear::before { left: -7px }
+    .rp-vt-tear::after { right: -7px }
+    .rp-vslide[data-v-bg="sore"] .rp-vt-tear::before, .rp-vslide[data-v-bg="sore"] .rp-vt-tear::after { background: rgba(28, 16, 24, .92); border-color: rgba(255, 209, 126, .28) }
+    .rp-vslide[data-v-bg="none"] .rp-vt-tear { border-top-color: #D5E1DC; background: #F4F7F6 }
+    .rp-vslide[data-v-bg="none"] .rp-vt-tear::before, .rp-vslide[data-v-bg="none"] .rp-vt-tear::after { background: #fff; border-color: #C5D9D1 }
+
+    .rp-vt-exp { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: #D3E3DC }
+    .rp-vslide[data-v-bg="sore"] .rp-vt-exp { color: #F0D2BF }
+    .rp-vslide[data-v-bg="none"] .rp-vt-exp { color: #3B4A42 }
+    .rp-vt-hint { font-size: 11px; color: rgba(211, 227, 220, .72) }
+    .rp-vslide[data-v-bg="sore"] .rp-vt-hint { color: rgba(240, 210, 191, .75) }
+    .rp-vslide[data-v-bg="none"] .rp-vt-hint { color: #6B7280 }
+
+    @media(max-width:520px) {
+        .rp-vt-main { flex-direction: column; align-items: flex-start }
+    }
+
+    /* ===== Grid Penerbit (di bawah e-book) ===== */
+    .rp-pubs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px }
+    @media (max-width: 1024px) { .rp-pubs { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
+    @media (max-width: 560px) { .rp-pubs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px } }
+    .rp-pub-card {
+        position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center;
+        width: 100%; min-height: 74px; padding: 12px 14px; border: 0; border-radius: 14px;
+        color: #FFFFFF; font: 700 13px/1.3 "Plus Jakarta Sans", system-ui, sans-serif; text-align: center;
+        text-decoration: none; cursor: pointer; background: var(--pub-bg);
+        box-shadow: 0 10px 20px -14px rgba(15, 23, 42, .45); transition: transform .2s ease, box-shadow .2s ease;
+    }
+    .rp-pub-card::before, .rp-pub-card::after {
+        content: ""; position: absolute; pointer-events: none; border-radius: 50%; background: rgba(255, 255, 255, .11);
+    }
+    .rp-pub-card::before { width: 130%; height: 68px; left: -28%; bottom: -44px }
+    .rp-pub-card::after { width: 120%; height: 64px; right: -30%; bottom: -46px; background: rgba(255, 255, 255, .07) }
+    .rp-pub-card:hover { transform: translateY(-3px); box-shadow: 0 16px 26px -14px rgba(15, 23, 42, .55) }
+    .rp-pub-card span { position: relative; z-index: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+    .rp-pubmodal-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+    @media (max-width: 640px) { .rp-pubmodal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
 
     .rp-stage { position: relative; width: 100%; height: 100%; transform: perspective(1000px) rotateX(calc(var(--rx, 0deg)*.35)) rotateY(calc(var(--ry, 0deg)*.35)); transform-style: preserve-3d; transition: transform .25s ease-out }
     .rp-sh { position: absolute; left: -14px; right: -14px; bottom: 20px; height: 14px; border-radius: 8px; background: linear-gradient(180deg, #EAF1EE, #CFDCD6); box-shadow: 0 26px 26px -16px rgba(16, 40, 28, .38) }
@@ -429,40 +630,66 @@
     .rp-bd-cta:hover { background: #234A1F }
     .rp-bd a:focus-visible, .rp-bd button:focus-visible { outline: 2px solid var(--rp-link); outline-offset: 2px }
 
-    /* ===== Rak kategori: Punggung Buku 3D ===== */
-    .rp-rak { display: flex; flex-direction: column; gap: 34px }
-    .rp-rak-books { display: flex; align-items: flex-end; gap: 10px; padding: 26px 22px 0; overflow-x: auto; overflow-y: hidden; border-radius: 14px 14px 0 0; background: linear-gradient(var(--rp-surface), transparent); scrollbar-width: none }
+    /* ===== Rak kategori: Linen Spines ===== */
+    .rp-rak { display: flex; flex-direction: column; gap: 28px; width: 100%; max-width: 896px; margin: 0 auto }
+    .rp-rak-books { display: flex; align-items: flex-end; justify-content: safe center; gap: 20px; padding: 40px 16px 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none }
     .rp-rak-books::-webkit-scrollbar { display: none }
-    .rp-rak-plank { height: 14px; background: var(--rp-surface2); border-bottom: 8px solid #3E6B38; border-radius: 0 0 8px 8px; box-shadow: 0 18px 24px -16px rgba(16, 40, 28, .55) }
-    html[data-theme="dark"] .rp-rak-plank { border-bottom-color: #2A3B34 }
-    .rp-spine2 {
-        position: relative; flex: 1 1 0; min-width: 68px; max-width: 104px;
-        display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0 18px;
-        background: linear-gradient(90deg, rgba(0, 0, 0, 0.4) 0%, rgba(255, 255, 255, 0.22) 15%, var(--c) 42%, var(--c) 75%, rgba(0, 0, 0, 0.4) 92%, rgba(0, 0, 0, 0.6) 100%);
-        color: #fff; text-decoration: none; border-radius: 4px 6px 3px 3px;
-        box-shadow: inset 2px 0 4px rgba(255, 255, 255, 0.25), inset -3px 0 6px rgba(0, 0, 0, 0.4), 0 10px 20px -8px rgba(0, 0, 0, 0.45);
-        transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), box-shadow .35s;
-        border-top: 3px solid rgba(255, 255, 255, 0.25); border-bottom: 2px solid rgba(0, 0, 0, 0.3);
+    .rp-ls { flex: none; display: block; text-decoration: none; border-radius: 2px }
+    .rp-ls:focus-visible { outline: 2px solid var(--rp-link); outline-offset: 2px }
+    .rp-ls-book { position: relative; display: flex; transition: transform .3s cubic-bezier(.16, 1, .3, 1) }
+    .rp-ls:hover .rp-ls-book, .rp-ls:focus-visible .rp-ls-book { transform: translateY(-12px) }
+    .rp-ls-cap { position: absolute; left: 4px; right: 4px; z-index: 0; background: repeating-linear-gradient(90deg, var(--foil) 0 2px, var(--dark) 2px 4px) }
+    .rp-ls-cap.is-top { top: -4px; height: 5px; border-radius: 2px 2px 0 0; opacity: .9 }
+    .rp-ls-cap.is-bottom { bottom: -3px; height: 4px; border-radius: 0 0 2px 2px; opacity: .85 }
+    .rp-ls-face {
+        position: relative; z-index: 1; width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; border-radius: 2px;
+        display: flex; flex-direction: column; align-items: center; padding: 16px 6px;
+        background-color: var(--cloth); color: var(--foil);
+        background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, .07) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0, 0, 0, .10) 0 1px, transparent 1px 3px);
+        box-shadow: 0 10px 18px -8px rgba(17, 19, 21, .35), inset 4px 0 6px -3px rgba(255, 255, 255, .14), inset -5px 0 8px -3px rgba(0, 0, 0, .3);
+        transition: box-shadow .3s;
     }
-    .rp-spine2::before { content: ""; position: absolute; top: 14px; left: 0; right: 0; height: 2px; background: rgba(255, 255, 255, 0.35); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2), 0 8px 0 rgba(255, 255, 255, 0.2) }
-    .rp-spine2:hover, .rp-spine2:focus-visible { transform: translateY(-16px) rotate(-1.5deg); box-shadow: inset 2px 0 4px rgba(255, 255, 255, 0.3), inset -3px 0 6px rgba(0, 0, 0, 0.4), 0 22px 28px -12px rgba(0, 0, 0, 0.55) }
-    .rp-spine2:focus-visible { outline: 2px solid var(--rp-link); outline-offset: 3px }
-    .rp-spine2-n { font-style: normal; font-size: 11px; font-weight: 700; min-width: 22px; height: 22px; display: grid; place-items: center; border-radius: 999px; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.35); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2); z-index: 2 }
-    .rp-spine2-t { flex: 1; min-height: 0; writing-mode: vertical-rl; transform: rotate(180deg); font-family: 'Fraunces', Georgia, serif; font-size: 14px; font-weight: 700; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6) }
-    .rp-spine2-band { width: 70%; height: 2px; border-radius: 1px; background: rgba(255, 255, 255, 0.5); box-shadow: 0 2px 3px rgba(0, 0, 0, 0.3); z-index: 2 }
+    .rp-ls:hover .rp-ls-face { box-shadow: 0 20px 30px -10px rgba(17, 19, 21, .45), inset 4px 0 6px -3px rgba(255, 255, 255, .18), inset -5px 0 8px -3px rgba(0, 0, 0, .35) }
+    .rp-ls-hinge { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(0, 0, 0, .25) }
+    .rp-ls-hinge.is-left { left: 5px; box-shadow: 1px 0 0 rgba(255, 255, 255, .12) }
+    .rp-ls-hinge.is-right { right: 5px; box-shadow: -1px 0 0 rgba(255, 255, 255, .08) }
+    .rp-ls-bands { flex: none; align-self: stretch; display: flex; flex-direction: column; gap: 6px; padding: 4px 6px 0 }
+    .rp-ls-bands.is-low { padding-top: 0; margin-bottom: 8px }
+    .rp-ls-bands i { display: block; height: 3px; border-radius: 999px; background: var(--dark); box-shadow: 0 1px 0 rgba(255, 255, 255, .18), 0 -1px 1px rgba(0, 0, 0, .3) }
+    .rp-ls-vol { flex: none; margin-top: 8px; font-family: 'Fraunces', Georgia, serif; font-size: 11px; letter-spacing: .2em; opacity: .8 }
+    .rp-ls-mid { flex: 1; min-height: 0; margin: 8px 0; display: flex; align-items: center; justify-content: center }
+    .rp-ls-title { max-height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; writing-mode: vertical-rl; transform: rotate(180deg); font-family: 'Fraunces', Georgia, serif; font-size: 17px; font-weight: 600; line-height: 1.1; letter-spacing: .025em; text-shadow: 0 1px 1px rgba(0, 0, 0, .45) }
+    .rp-ls-tag { flex: none; width: 80%; padding: 4px; text-align: center; border-radius: 1px; border: 1px solid rgba(0, 0, 0, .18); background: #F4EFE4; color: #1C1917; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; line-height: 1.25 }
+    .rp-ls-tag small { display: block; font-size: 9px; letter-spacing: -.02em; color: #78716C }
+    .rp-ls-tag b { display: block; font-size: 11px; font-weight: 600 }
+    .rp-ls-pages { flex: none; align-self: center; width: 10px; height: calc(100% - 8px); margin-left: -10px; opacity: 0; border-radius: 0 1px 1px 0; background: repeating-linear-gradient(90deg, #F5EFE0 0 1px, #DDD3BD 1px 2px); box-shadow: inset 2px 0 4px rgba(0, 0, 0, .18); transition: opacity .3s, margin .3s }
+    .rp-ls:hover .rp-ls-pages, .rp-ls:focus-visible .rp-ls-pages { margin-left: -1px; opacity: 1 }
+    .rp-ls-shadow { display: block; width: 92%; height: 4px; margin: 2px auto 0; border-radius: 999px; background: rgba(0, 0, 0, .25); filter: blur(2px); opacity: .75; transition: width .3s, opacity .3s }
+    .rp-ls:hover .rp-ls-shadow, .rp-ls:focus-visible .rp-ls-shadow { width: 75%; opacity: .4 }
+    .rp-rak-plank { height: 16px; border-radius: 0 0 4px 4px; background: #D8CFC2; border-top: 1px solid #C4B8A7; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .4), 0 8px 20px -6px rgba(0, 0, 0, .18) }
+    html[data-theme="dark"] .rp-rak-plank { background: #2A2622; border-top-color: #3D3731; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .1), 0 8px 20px -6px rgba(0, 0, 0, .5) }
+    .rp-rak-note { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin-top: -16px; padding: 0 4px; font-size: 12px; color: var(--rp-soft) }
+    .rp-rak-note span:last-child { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }
+    @media (max-width: 640px) { .rp-rak-books { gap: 12px } }
+    @media (prefers-reduced-motion: reduce) { .rp-ls-book, .rp-ls-pages, .rp-ls-shadow { transition: none } }
 </style>
 @endpush
 
 @section('content')
+
+@php $home = \App\Models\SiteSetting::home(); @endphp
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-8">
 
     @php
         $vouchers = collect($activeVouchers ?? ($activeVoucher ? [$activeVoucher] : []))->values();
         $activeVoucher = $vouchers->first();
+        $heroBg = $home['hero_banner_theme'] ?? 'auto';
+        $voucherBg = $home['voucher_banner_theme'] ?? 'auto';
+        $hasBannerSvg = ($heroBg !== 'none') || ($activeVoucher && $voucherBg !== 'none');
     @endphp
 
-    <div class="relative overflow-hidden rp-hero rounded-3xl shadow-xl shadow-wine-950/20 border border-wine-900/10 select-none"
+    <div class="relative overflow-hidden rp-hero {{ $hasBannerSvg ? 'rp-has-svg' : '' }} rounded-3xl shadow-xl shadow-wine-950/20 border border-wine-900/10"
         x-data="{
              activeSlide: 0,
              totalSlides: {{ $activeVoucher ? 2 : 1 }},
@@ -471,9 +698,30 @@
              touchStartX: 0,
              touchEndX: 0,
              copyVoucherCode(code) {
-                 navigator.clipboard.writeText(code);
-                 this.copiedVoucher = true;
-                 setTimeout(() => { this.copiedVoucher = false; }, 2000);
+                 var done = () => {
+                     this.copiedVoucher = true;
+                     setTimeout(() => { this.copiedVoucher = false; }, 2000);
+                 };
+                 if (navigator.clipboard && window.isSecureContext) {
+                     navigator.clipboard.writeText(code).then(done).catch(() => {
+                         this.fallbackCopy(code);
+                         done();
+                     });
+                 } else {
+                     this.fallbackCopy(code);
+                     done();
+                 }
+             },
+             fallbackCopy(text) {
+                 var ta = document.createElement('textarea');
+                 ta.value = text;
+                 ta.setAttribute('readonly', '');
+                 ta.style.position = 'fixed';
+                 ta.style.opacity = '0';
+                 document.body.appendChild(ta);
+                 ta.select();
+                 try { document.execCommand('copy'); } catch (e) {}
+                 document.body.removeChild(ta);
              },
              init() {
                  this.startAutoplay();
@@ -542,31 +790,36 @@
                 })->take(2)->values();
             @endphp
             <div
-                class="rp-s1 w-full shrink-0 p-7 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-8 relative overflow-hidden">
+                class="rp-s1 w-full shrink-0 p-7 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-8 relative overflow-hidden"
+                data-hero-bg="{{ $heroBg }}">
+                @if($heroBg !== 'none')
+                    <div class="rp-bg-layer" aria-hidden="true">
+                        @include('partials.banner-mercusuar-svg')
+                        <div class="rp-bg-scrim"></div>
+                    </div>
+                @endif
                 <div class="rp-rise relative z-10 max-w-xl text-center md:text-left space-y-4">
                     <span
                         class="rp-s1-badge inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-1.5 rounded-full">
-                        Platform E-Book Original
+                        {{ $home['hero_badge'] }}
                     </span>
                     <h1
                         class="rp-s1-h font-serif text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.05] text-balance">
-                        Belajar lebih mudah, membaca lebih praktis!
+                        {{ $home['hero_title'] }}
                     </h1>
                     <p class="rp-s1-p text-xs sm:text-sm leading-relaxed">
-                        Temukan e-book pilihan untuk mendukung perkuliahan, pembelajaran, dan pengembangan
-                        pengetahuan. Baca langsung di <strong class="rp-s1-h font-semibold">Ruang
-                            Pustaka</strong> kapan saja dan di mana saja.
+                        {!! \App\Models\SiteSetting::bold($home['hero_text'], 'rp-s1-h font-semibold') !!}
                     </p>
 
                     <!-- Statistik Akurat dari Database -->
                     <div class="grid grid-cols-2 gap-6 pt-2">
                         <div>
-                            <span class="block text-3xl font-black text-wine-800 dark:text-gold-400 font-serif">{{ $totalBooks ?? 0 }}+</span>
-                            <span class="text-xs sm:text-sm text-stone-500 mt-0.5 block">Koleksi E-Book</span>
+                            <span class="rp-s1-stat1 block text-3xl font-black font-serif">{{ $totalBooks ?? 0 }}+</span>
+                            <span class="rp-s1-p text-xs sm:text-sm mt-0.5 block">Koleksi E-Book</span>
                         </div>
                         <div>
-                            <span class="block text-3xl font-black text-gold-500 font-serif">{{ $totalUsers ?? 0 }}+</span>
-                            <span class="text-xs sm:text-sm text-stone-500 mt-0.5 block">Pengguna Aktif</span>
+                            <span class="rp-s1-stat2 block text-3xl font-black font-serif">{{ $totalUsers ?? 0 }}+</span>
+                            <span class="rp-s1-p text-xs sm:text-sm mt-0.5 block">Pengguna Aktif</span>
                         </div>
                     </div>
 
@@ -578,7 +831,7 @@
                                     d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253">
                                 </path>
                             </svg>
-                            Jelajahi Koleksi
+                            {{ $home['hero_cta'] }}
                         </a>
                         <div
                             class="rp-info inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl text-[10px] sm:text-xs text-left">
@@ -587,7 +840,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round"
                                     d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                             </svg>
-                            <span>E-book dapat dibaca langsung di website.</span>
+                            <span>{{ $home['hero_info'] }}</span>
                         </div>
                     </div>
 
@@ -612,7 +865,7 @@
                     </ul>
 
                     @isset($continueReading)
-                        <a href="{{ route('books.show', $continueReading->id) }}" class="rp-resume">
+                        <a href="{{ route('books.show', $continueReading->url_key ?? $continueReading->id) }}" class="rp-resume">
                             <span class="min-w-0 flex-1">
                                 <span class="block text-[11px] text-wine-200">Lanjutkan membaca</span>
                                 <span
@@ -630,7 +883,8 @@
                         @forelse($heroBooks as $hb)
                             @php
                                 $hbId = data_get($hb, 'id', 1);
-                                $hbUrl = Auth::check() ? route('books.show', $hbId) : route('login');
+                                $hbKey = (is_object($hb) && !empty($hb->slug)) ? $hb->slug : (is_array($hb) ? ($hb['slug'] ?? $hbId) : $hbId);
+                                $hbUrl = Auth::check() ? route('books.show', $hbKey) : route('login');
                                 $hbTitle = data_get($hb, 'title', 'Judul Buku');
                             @endphp
                             <a href="{{ $hbUrl }}" class="rp-hbook {{ $loop->first ? 'rp-hb1' : 'rp-hb2' }}"
@@ -657,51 +911,75 @@
                 @endphp
 
                 <!-- SLIDE 2: Voucher -->
-                <div class="rp-s1 rp-vslide w-full shrink-0 p-7 sm:p-12 relative overflow-hidden">
-                    <div class="absolute -top-16 -right-16 w-80 h-80 rounded-full border border-emerald-600/10 dark:border-emerald-400/10 pointer-events-none hidden sm:block"></div>
-                    <div class="absolute -top-32 -right-32 w-[28rem] h-[28rem] rounded-full border border-emerald-600/10 dark:border-emerald-400/10 pointer-events-none hidden sm:block"></div>
-                    <div class="absolute -top-48 -right-48 w-[36rem] h-[36rem] rounded-full border border-emerald-600/10 dark:border-emerald-400/10 pointer-events-none hidden sm:block"></div>
+                <div class="rp-s1 rp-vslide w-full shrink-0 p-7 sm:p-12 relative overflow-hidden flex flex-col justify-between"
+                    data-v-bg="{{ $voucherBg }}">
+                    @if($voucherBg !== 'none')
+                        <div class="rp-bg-layer" aria-hidden="true">
+                            @include('partials.banner-voucher-svg')
+                            <div class="rp-bg-scrim"></div>
+                        </div>
+                    @else
+                        <div class="absolute -top-16 -right-16 w-80 h-80 rounded-full border border-emerald-600/10 dark:border-emerald-400/10 pointer-events-none hidden sm:block"></div>
+                        <div class="absolute -top-32 -right-32 w-[28rem] h-[28rem] rounded-full border border-emerald-600/10 dark:border-emerald-400/10 pointer-events-none hidden sm:block"></div>
+                        <div class="absolute -top-48 -right-48 w-[36rem] h-[36rem] rounded-full border border-emerald-600/10 dark:border-emerald-400/10 pointer-events-none hidden sm:block"></div>
+                    @endif
 
-                    <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                        <div class="lg:col-span-7 space-y-4">
+                    <div class="relative z-10 flex-1 flex flex-col justify-center">
+                        <div class="max-w-xl space-y-3.5">
                             <div
                                 class="rp-s1-badge inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wide">
                                 <span class="flex h-2 w-2 rounded-full bg-emerald-600 dark:bg-gold-500 animate-pulse"></span>
-                                <span>Voucher Promo E-Book!</span>
+                                <span>{{ $home['voucher_badge'] }}</span>
                             </div>
 
                             <h1
-                                class="rp-s1-h font-serif text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight leading-tight">
-                                Belajar Lebih Praktis, Hemat dengan Voucher E-Book!
+                                class="rp-s1-h font-serif text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight leading-[1.15]">
+                                {{ $home['voucher_title'] }}
                             </h1>
 
-                            <p class="rp-s1-p text-xs sm:text-sm leading-relaxed max-w-xl">
-                                Temukan ribuan koleksi e-book pilihan untuk mendukung pembelajaran dan kuliahmu.
-                                Gunakan kode voucher di bawah ini saat pembelian untuk klaim diskonnya!
+                            <p class="rp-s1-p text-xs sm:text-sm leading-relaxed max-w-lg">
+                                {{ $home['voucher_text'] }}
                             </p>
 
-                            <div class="rp-vc">
-                                <div class="rp-vc-ico">
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z">
-                                        </path>
-                                    </svg>
-                                </div>
-                                <div>
-                                    <span class="rp-vc-label">Voucher Diskon {{ $discountLabel }} E-Book</span>
-                                    <div class="rp-vc-row">
-                                        <span class="rp-vc-code">Kode: {{ $activeVoucher->code }}</span>
-                                        <button type="button" class="rp-vc-copy"
-                                            @click="copyVoucherCode(@js($activeVoucher->code))">
-                                            <span x-text="copiedVoucher ? 'Tersalin!' : 'Salin'"></span>
-                                        </button>
+                            <div class="rp-vticket">
+                                <div class="rp-vt-main">
+                                    <div class="rp-vt-left">
+                                        <div class="rp-vt-ico" aria-hidden="true">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z">
+                                                </path>
+                                            </svg>
+                                        </div>
+                                        <div class="min-w-0">
+                                            <span class="rp-vt-lbl">Kode Voucher E-Book</span>
+                                            <div class="rp-vt-coderow">
+                                                <span class="rp-vt-code">{{ $activeVoucher->code }}</span>
+                                                <button type="button" class="rp-vt-copy select-none"
+                                                    @click="copyVoucherCode(@js($activeVoucher->code))">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                                    </svg>
+                                                    <span x-text="copiedVoucher ? 'Tersalin!' : 'Salin'"></span>
+                                                </button>
+                                            </div>
+                                        </div>
                                     </div>
+                                    <span class="rp-vt-disc select-none">DISKON {{ $discountLabel }}</span>
+                                </div>
+                                <div class="rp-vt-tear">
+                                    <span class="rp-vt-exp">
+                                        <svg class="w-3.5 h-3.5 shrink-0 opacity-80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                        </svg>
+                                        Berlaku hingga {{ $activeVoucher->expires_at ? $activeVoucher->expires_at->translatedFormat('d M Y') : 'tanpa batas waktu' }}
+                                    </span>
+                                    <span class="rp-vt-hint">Klik salin atau blok kode</span>
                                 </div>
                             </div>
 
                             @if($vouchers->count() > 1)
-                                <button type="button" class="rp-vc-all" onclick="rpOpenVouchers()">
+                                <button type="button" class="rp-vc-all select-none" onclick="rpOpenVouchers()">
                                     Lihat semua voucher ({{ $vouchers->count() }})
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -709,27 +987,6 @@
                                     </svg>
                                 </button>
                             @endif
-                        </div>
-
-                        <div
-                            class="relative lg:col-span-5 min-h-[300px] sm:min-h-[360px] flex items-center justify-center lg:justify-end">
-                            <div class="relative w-full max-w-[380px] aspect-square flex items-center justify-center">
-                                <div class="absolute inset-0 bg-emerald-500/15 dark:bg-gold-400/20 rounded-full blur-3xl pointer-events-none"></div>
-
-                                <img src="{{ asset('images/ebook-voucher-illustration.jpg?v=3') }}"
-                                    alt="Ilustrasi Promo Voucher E-Book Ruang Pustaka"
-                                    style="-webkit-mask-image: radial-gradient(circle at center, black 65%, transparent 98%); mask-image: radial-gradient(circle at center, black 65%, transparent 98%);"
-                                    class="relative z-10 w-full h-full object-contain drop-shadow-xl transition-transform duration-500 hover:scale-105 select-none">
-                            </div>
-                            <span
-                                class="absolute top-3 right-3 sm:right-4 z-20 bg-emerald-100 text-emerald-800 border border-emerald-300/80 dark:bg-gold-400 dark:text-stone-900 text-[10px] font-black uppercase px-4 py-1.5 rounded-full shadow-md tracking-wider">
-                                DISKON {{ $discountLabel }}
-                            </span>
-                            <span
-                                class="rp-vc-exp absolute bottom-3 right-3 sm:right-4 z-20">
-                                Berlaku hingga
-                                {{ $activeVoucher->expires_at ? $activeVoucher->expires_at->translatedFormat('d M Y') : 'tanpa batas waktu' }}
-                            </span>
                         </div>
                     </div>
                 </div>
@@ -758,8 +1015,18 @@
 <div class="rp-content max-w-7xl mx-auto mt-12 px-4 sm:px-6 pb-16 space-y-12">
     @php
         $safeCategories = $categories ?? [];
-        $rakTints = ['#f75a00', '#02cbe6de', '#89a0b9', '#483c8d', '#344453', '#471b02', '#8014b3', '#3A6E33', '#00b6ee'];
-        $rakHeights = [236, 214, 252, 224, 262, 208, 244, 230];
+        // [warna kain, warna gelap, warna foil, tinggi, lebar]
+        $rakStyles = [
+            ['#7A3B2E', '#52261D', '#EBCB8B', 300, 66],
+            ['#1F4E5A', '#12343D', '#E3D3A8', 284, 60],
+            ['#2F4A34', '#1D3022', '#E8CF94', 316, 70],
+            ['#2B3555', '#1A2138', '#D9C48F', 296, 64],
+            ['#8A6A2F', '#5E471D', '#FBF0D2', 324, 68],
+            ['#4A2338', '#301524', '#E6C690', 288, 62],
+            ['#3B4045', '#25292D', '#D8C9A3', 308, 66],
+            ['#5B6240', '#3D422A', '#F1E2B6', 292, 60],
+        ];
+        $rakRoman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
         $rakCats = collect($safeCategories)->filter(function ($c) {
             $b = is_array($c) ? ($c['books'] ?? []) : ($c->books ?? []);
             return count($b) > 0;
@@ -783,17 +1050,36 @@
                                 @php
                                     $catBooks = is_array($category) ? ($category['books'] ?? []) : ($category->books ?? []);
                                     $catId = is_array($category) ? ($category['id'] ?? 1) : $category->id;
+                                    $catSlug = is_array($category) ? ($category['slug'] ?? $catId) : ($category->slug ?? $category->id);
                                     $catName = is_array($category) ? ($category['name'] ?? 'Kategori') : $category->name;
                                     $i = ($rowIndex * 8) + $loop->index;
-                                    $catUrl = Auth::check() ? route('books.index', ['category_id' => $catId]) : route('login');
+                                    [$cloth, $dark, $foil, $spineH, $spineW] = $rakStyles[$i % 8];
+                                    $volume = $rakRoman[$i % 8];
+                                    $callNo = mb_strtoupper(mb_substr($catName, 0, 3)) . '.' . str_pad($i + 1, 2, '0', STR_PAD_LEFT);
+                                    $catUrl = Auth::check() ? route('books.index', ['category' => $catSlug]) : route('login');
                                 @endphp
-                                <a href="{{ $catUrl }}" class="rp-spine2"
-                                    style="--c: {{ $rakTints[$i % 8] }}; height: {{ $rakHeights[$i % 8] }}px"
+                                <a href="{{ $catUrl }}" class="rp-ls"
+                                    style="--cloth: {{ $cloth }}; --dark: {{ $dark }}; --foil: {{ $foil }}"
                                     title="{{ $catName }}"
-                                    aria-label="Kategori {{ $catName }}, {{ count($catBooks) }} buku">
-                                    <em class="rp-spine2-n">{{ count($catBooks) }}</em>
-                                    <span class="rp-spine2-t">{{ $catName }}</span>
-                                    <i class="rp-spine2-band" aria-hidden="true"></i>
+                                    aria-label="Buka kategori {{ $catName }} ({{ count($catBooks) }} ebook)">
+                                    <span class="rp-ls-book" style="height: {{ $spineH }}px; width: {{ $spineW }}px">
+                                        <span class="rp-ls-cap is-top" aria-hidden="true"></span>
+                                        <span class="rp-ls-face">
+                                            <span class="rp-ls-hinge is-left" aria-hidden="true"></span>
+                                            <span class="rp-ls-hinge is-right" aria-hidden="true"></span>
+                                            <span class="rp-ls-bands" aria-hidden="true"><i></i><i></i></span>
+                                            <span class="rp-ls-vol">{{ $volume }}</span>
+                                            <span class="rp-ls-mid"><span class="rp-ls-title">{{ $catName }}</span></span>
+                                            <span class="rp-ls-bands is-low" aria-hidden="true"><i></i></span>
+                                            <span class="rp-ls-tag">
+                                                <small>{{ $callNo }}</small>
+                                                <b>{{ count($catBooks) }} JLD</b>
+                                            </span>
+                                        </span>
+                                        <span class="rp-ls-pages" aria-hidden="true"></span>
+                                        <span class="rp-ls-cap is-bottom" aria-hidden="true"></span>
+                                    </span>
+                                    <span class="rp-ls-shadow" aria-hidden="true"></span>
                                 </a>
                             @endforeach
                         </div>
@@ -819,7 +1105,8 @@
         }
         $tints = ['#2D5A27', '#3F7D37', '#6F7F5E', '#4F8F46', '#234A1F', '#3E6B38', '#5C6B7A'];
         $renderBookCard = function ($book) use ($ownedIds, $tints, $bookCatMap) {
-            $targetUrl = Auth::check() ? route('books.show', data_get($book, 'id', 1)) : route('login');
+            $targetKey = (is_object($book) && !empty($book->slug)) ? $book->slug : data_get($book, 'id', 1);
+            $targetUrl = Auth::check() ? route('books.show', $targetKey) : route('login');
             $attrs = is_array($book) ? $book : (method_exists($book, 'getAttributes') ? $book->getAttributes() : (array) $book);
             $pages = null;
             foreach (['total_pages', 'page_count', 'pages_count', 'jumlah_halaman', 'pages', 'halaman'] as $pk) {
@@ -1048,6 +1335,87 @@
         </section>
     @endif
 
+    <!-- ==================== PENERBIT ==================== -->
+    @php
+        $pubList = collect($publishers ?? [])->filter()->values();
+        $pubPalettes = [
+            'linear-gradient(135deg, #F59E0B, #FBBF24)',
+            'linear-gradient(135deg, #2DD4BF, #5EEAD4)',
+            'linear-gradient(135deg, #5B8DEF, #7BA7F7)',
+            'linear-gradient(135deg, #6366F1, #8B5CF6)',
+            'linear-gradient(135deg, #F43F5E, #FB7185)',
+            'linear-gradient(135deg, #3B82F6, #60A5FA)',
+            'linear-gradient(135deg, #38BDF8, #7DD3FC)',
+            'linear-gradient(135deg, #1E3A5F, #334E73)',
+            'linear-gradient(135deg, #FDBA74, #FED7AA)',
+            'linear-gradient(135deg, #84CC16, #A3E635)',
+            'linear-gradient(135deg, #06B6D4, #22D3EE)',
+        ];
+        $pubVisible = $pubList->take(11);
+    @endphp
+    @if($pubList->count() > 0)
+        <section class="space-y-4" aria-labelledby="rp-pub-title">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center gap-2.5">
+                    <div class="rp-bar"></div>
+                    <h2 id="rp-pub-title"
+                        class="font-serif text-2xl sm:text-3xl font-extrabold tracking-tight text-ink-900">
+                        Penerbit</h2>
+                </div>
+            </div>
+
+            <div class="rp-pubs">
+                @foreach($pubVisible as $idx => $pubName)
+                    <form method="POST" action="{{ route('books.filterPublisher') }}" class="m-0">
+                        @csrf
+                        <input type="hidden" name="publisher" value="{{ $pubName }}">
+                        <button type="submit" class="rp-pub-card"
+                            style="--pub-bg: {{ $pubPalettes[$idx % count($pubPalettes)] }}"
+                            title="Lihat buku dari penerbit {{ $pubName }}">
+                            <span>{{ $pubName }}</span>
+                        </button>
+                    </form>
+                @endforeach
+
+                @if($pubList->count() > 11)
+                    <button type="button" class="rp-pub-card"
+                        style="--pub-bg: linear-gradient(135deg, #FB923C, #F97316)"
+                        onclick="document.getElementById('rp-pubmodal')?.showModal()">
+                        <span>Selengkapnya &rarr;</span>
+                    </button>
+                @else
+                    <a href="{{ route('books.index', ['reset' => 1]) }}" class="rp-pub-card"
+                        style="--pub-bg: linear-gradient(135deg, #FB923C, #F97316)">
+                        <span>Selengkapnya &rarr;</span>
+                    </a>
+                @endif
+            </div>
+        </section>
+
+        @if($pubList->count() > 11)
+            <dialog class="rp-modal rp-vmodal" id="rp-pubmodal" aria-labelledby="rp-pm-title">
+                <button type="button" class="rp-m-x" onclick="document.getElementById('rp-pubmodal').close()"
+                    aria-label="Tutup">&times;</button>
+                <div class="rp-vm-body">
+                    <h2 id="rp-pm-title" class="font-serif">Semua Penerbit</h2>
+                    <p class="rp-vm-sub">Pilih penerbit untuk melihat koleksi e-book terkait.</p>
+                    <div class="rp-pubmodal-grid">
+                        @foreach($pubList as $idx => $pubName)
+                            <form method="POST" action="{{ route('books.filterPublisher') }}" class="m-0">
+                                @csrf
+                                <input type="hidden" name="publisher" value="{{ $pubName }}">
+                                <button type="submit" class="rp-pub-card"
+                                    style="--pub-bg: {{ $pubPalettes[$idx % count($pubPalettes)] }}">
+                                    <span>{{ $pubName }}</span>
+                                </button>
+                            </form>
+                        @endforeach
+                    </div>
+                </div>
+            </dialog>
+        @endif
+    @endif
+
     <!-- ==================== TESTIMONI / TRUST SECTION ==================== -->
     <section class="rp-trust mt-16 bg-white border p-8 sm:p-12 shadow-sm relative overflow-hidden">
         <div
@@ -1058,20 +1426,39 @@
                 <div
                     class="inline-flex items-center gap-2 bg-wine-50 text-wine-800 px-3 py-1.5 rounded-full text-xs font-bold mb-4 border border-wine-100">
                     <span class="w-2 h-2 rounded-full bg-wine-600"></span>
-                    Dipercaya oleh pembaca se-Nusantara
+                    {{ $home['trust_badge'] }}
                 </div>
                 <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink-900 leading-tight mb-4">
-                    Platform E-Book Favorit untuk Menunjang Produktivitasmu
+                    {{ $home['trust_title'] }}
                 </h2>
                 <p class="text-sm text-stone-500 leading-relaxed">
-                    Ruang Pustaka memberikan kemudahan akses buku digital original kapan saja dan di mana saja.
+                    {{ $home['trust_text'] }}
                 </p>
             </div>
 
             <div class="space-y-4 relative">
                 @php
-                    $dynamicTestimonials = class_exists(\App\Models\Review::class) 
-                        ? \App\Models\Review::with('user')->where('rating', 5)->latest()->take(2)->get() 
+                    // Ulasan milik akun yang sedang login (kalau ada) selalu tampil paling atas,
+                    // lalu disusul ulasan bintang 5 terbaru dari pengguna lain. Total tetap 2 kartu.
+                    $dynamicTestimonials = collect();
+                    if (class_exists(\App\Models\Review::class)) {
+                        $myTesti = Auth::check()
+                            ? \App\Models\Review::with('user')->where('user_id', Auth::id())->where('rating', 5)->latest()->first()
+                            : null;
+                        $otherTesti = \App\Models\Review::with('user')
+                            ->where('rating', 5)
+                            ->when($myTesti, fn ($q) => $q->where('id', '!=', $myTesti->id)->where('user_id', '!=', Auth::id()))
+                            ->latest()
+                            ->take($myTesti ? 1 : 2)
+                            ->get();
+                        $dynamicTestimonials = $myTesti ? collect([$myTesti])->merge($otherTesti) : $otherTesti;
+                    }
+                @endphp
+
+                @php
+                    // Versi foto (updated_at) per pengulas; kalau tidak ada barisnya, tampil inisial saja
+                    $testiPhotoVer = class_exists(\App\Models\UserPhoto::class)
+                        ? \App\Models\UserPhoto::whereIn('user_id', $dynamicTestimonials->pluck('user_id')->filter()->unique()->all())->pluck('updated_at', 'user_id')
                         : collect();
                 @endphp
 
@@ -1087,7 +1474,18 @@
                         $avatarBg = $isDark ? 'bg-gold-400 text-ink-900' : 'bg-wine-200 text-wine-800';
                         
                         $userName = $testi->user->name ?? 'Pengguna Ruang Pustaka';
-                        $fotoUrl = $testi->user->foto_url ?? null;
+                        // Foto profil pengulas diambil langsung dari database
+                        $fotoRecord = class_exists(\App\Models\UserPhoto::class)
+                            ? \App\Models\UserPhoto::where('user_id', $testi->user_id)->first()
+                            : null;
+                        $fotoSrc = null;
+                        if ($fotoRecord) {
+                            $rawPhoto = $fotoRecord->path ?: ($fotoRecord->data ?? null);
+                            if ($rawPhoto) {
+                                $rawPhoto = preg_replace('#^data:[^;]+;base64,#', '', (string) $rawPhoto);
+                                $fotoSrc = 'data:image/jpeg;base64,' . $rawPhoto;
+                            }
+                        }
                         $initials = collect(explode(' ', $userName))->map(fn($n) => strtoupper(substr($n, 0, 1)))->take(2)->implode('');
                     @endphp
 
@@ -1101,13 +1499,14 @@
                         </div>
                         <p class="text-xs sm:text-sm {{ $textClass }} italic mb-4">"{{ $testi->comment }}"</p>
                         <div class="flex items-center gap-3">
-                            @if($fotoUrl)
-                                <img src="{{ $fotoUrl }}" alt="Foto {{ $userName }}" class="w-8 h-8 rounded-full object-cover border border-emerald-500/40">
-                            @else
-                                <div class="w-8 h-8 {{ $avatarBg }} rounded-full flex items-center justify-center font-bold text-xs">
-                                    {{ $initials }}
-                                </div>
-                            @endif
+                            <div class="relative overflow-hidden w-8 h-8 {{ $avatarBg }} rounded-full flex items-center justify-center font-bold text-xs shrink-0">
+                                @if($fotoSrc)
+                                    <img src="{{ $fotoSrc }}" alt="Foto {{ $userName }}"
+                                         class="w-full h-full object-cover">
+                                @else
+                                    <span aria-hidden="true">{{ $initials }}</span>
+                                @endif
+                            </div>
                             <div>
                                 <span class="block text-xs font-bold {{ $nameClass }}">{{ $userName }}</span>
                                 <span class="block text-[10px] {{ $roleClass }}">Pembaca E-Book</span>

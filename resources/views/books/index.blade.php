@@ -8,7 +8,7 @@
     {{-- Tema bersama Ruang Baca Malam (terang/gelap) --}}
     @include('partials.rp-skin')
 </head>
-<body class="bg-parchment text-ink-900 font-sans min-h-screen flex flex-col relative pb-28 antialiased">
+<body class="bg-parchment text-ink-900 font-sans min-h-screen flex flex-col relative antialiased">
 
     @php
         $isAdminView = Auth::check() && (Auth::user()->isAdmin() || Auth::user()->role === 'admin' || Auth::user()->email === 'rafibadillah8@gmail.com');
@@ -69,6 +69,7 @@
                             </svg>
                             Profil
                         </a>
+                        @if (!Auth::user()->isAdmin())
                         <a role="menuitem" href="{{ route('books.myBooks') }}"
                             class="flex items-center gap-3 px-4 py-2.5 text-xs font-medium text-wine-100 hover:text-gold-400 hover:bg-wine-800/60 transition-colors">
                             <svg class="w-4 h-4 shrink-0 text-gold-400/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -85,6 +86,7 @@
                             </svg>
                             Wishlist
                         </a>
+                        @endif
                         <hr class="border-wine-800/80 my-1.5">
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
@@ -113,7 +115,7 @@
     </nav>
 
     <!-- Content Utama -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-6 pt-6 space-y-8">
+    <main class="flex-1 max-w-7xl w-full mx-auto px-6 pt-6 pb-10 space-y-8">
 
         <!-- Hero Banner Digital Library -->
         <section class="bg-gradient-to-br from-wine-900 via-ink-900 to-wine-950 rounded-3xl p-8 md:p-12 text-wine-100 flex flex-col md:flex-row items-center justify-between gap-8 shadow-2xl relative overflow-hidden border border-wine-800">
@@ -148,8 +150,10 @@
 
         <!-- Form Pencarian & Filter Bar -->
         <form id="searchForm" method="GET" action="{{ route('books.index') }}" class="flex flex-col md:flex-row gap-3 items-center">
-            @if(request('category_id'))
-                <input type="hidden" name="category_id" value="{{ request('category_id') }}">
+            @if(request('category'))
+                <input type="hidden" name="category" value="{{ request('category') }}">
+            @elseif(request('category_id'))
+                <input type="hidden" name="category" value="{{ $selectedCategory ? $selectedCategory->slug : request('category_id') }}">
             @endif
             @if(request('sort'))
                 <input type="hidden" name="sort" value="{{ request('sort') }}">
@@ -169,7 +173,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
                 </svg>
                 <span>Filter</span>
-                @if(request('category_id') || (request('sort') && request('sort') !== 'latest'))
+                @if(request('category') || request('category_id') || (request('sort') && request('sort') !== 'latest'))
                     <span class="w-2 h-2 bg-wine-700 rounded-full"></span>
                 @endif
             </button>
@@ -182,16 +186,25 @@
 
         <div class="flex justify-between items-center pt-2 border-t border-wine-200/50">
             @php
-                $activeCategory = request()->filled('category_id')
-                    ? collect($categories ?? [])->firstWhere('id', (int) request('category_id'))
-                    : null;
+                $activeCategory = $selectedCategory ?? (
+                    request()->filled('category')
+                        ? collect($categories ?? [])->firstWhere('slug', request('category'))
+                        : (request()->filled('category_id') ? collect($categories ?? [])->firstWhere('id', (int) request('category_id')) : null)
+                );
             @endphp
             <h2 class="text-xs font-bold text-wine-900/70 uppercase tracking-wider">
-                {{ $activeCategory ? 'Kategori: ' . $activeCategory->name : 'Semua Buku' }} <span class="text-wine-900 font-normal">({{ method_exists($books, 'total') ? $books->total() : count($books) }} buku ditemukan)</span>
+                @if(!empty($selectedPublisher))
+                    Penerbit: {{ $selectedPublisher }}
+                @elseif($activeCategory)
+                    Kategori: {{ $activeCategory->name }}
+                @else
+                    Semua Buku
+                @endif
+                <span class="text-wine-900 font-normal">({{ method_exists($books, 'total') ? $books->total() : count($books) }} buku ditemukan)</span>
             </h2>
             
-            @if(collect(['search', 'category_id', 'sort'])->contains(fn ($k) => request()->filled($k)))
-                <a href="{{ route('books.index') }}" class="text-xs text-wine-700 hover:underline font-semibold">
+            @if(!empty($selectedPublisher) || collect(['search', 'category', 'category_id', 'sort'])->contains(fn ($k) => request()->filled($k)))
+                <a href="{{ route('books.index', ['reset' => 1]) }}" class="text-xs text-wine-700 hover:underline font-semibold">
                     Hapus Filter &times;
                 </a>
             @endif
@@ -206,7 +219,8 @@
     $fluid = true;
     $tints = ['#2D5A27', '#3F7D37', '#6F7F5E', '#4F8F46', '#234A1F', '#3E6B38', '#5C6B7A'];
 
-    $targetUrl = Auth::check() ? route('books.show', data_get($book, 'id', 1)) : route('login');
+    $targetKey = (is_object($book) && !empty($book->slug)) ? $book->slug : data_get($book, 'id', 1);
+    $targetUrl = Auth::check() ? route('books.show', $targetKey) : route('login');
 
     // data untuk pop-up detail buku (tanpa memicu query tambahan)
     $attrs = is_array($book) ? $book : (method_exists($book, 'getAttributes') ? $book->getAttributes() : (array) $book);
@@ -327,16 +341,23 @@
 
                 <div class="p-5 overflow-y-auto space-y-6 flex-1 text-xs">
                     @if(isset($categories) && count($categories) > 0)
+                        @php
+                            $currCatVal = request('category', '');
+                            if (!$currCatVal && request('category_id') && isset($activeCategory)) {
+                                $currCatVal = $activeCategory->slug;
+                            }
+                        @endphp
                         <div>
                             <h4 class="font-bold text-stone-400 mb-3 uppercase tracking-wider text-[11px]">Kategori Buku</h4>
                             <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                                 <label class="flex items-center gap-3 p-2 rounded-xl hover:bg-stone-50 cursor-pointer transition">
-                                    <input type="radio" name="category_id" value="" {{ !request('category_id') ? 'checked' : '' }} class="w-4 h-4 text-wine-700 border-stone-300 focus:ring-wine-500">
+                                    <input type="radio" name="category" value="" {{ !$currCatVal ? 'checked' : '' }} class="w-4 h-4 text-wine-700 border-stone-300 focus:ring-wine-500">
                                     <span class="font-medium text-stone-700">Semua Kategori</span>
                                 </label>
                                 @foreach($categories as $cat)
+                                    @php $catSlug = $cat->url_key; @endphp
                                     <label class="flex items-center gap-3 p-2 rounded-xl hover:bg-stone-50 cursor-pointer transition">
-                                        <input type="radio" name="category_id" value="{{ $cat->id }}" {{ request('category_id') == $cat->id ? 'checked' : '' }} class="w-4 h-4 text-wine-700 border-stone-300 focus:ring-wine-500">
+                                        <input type="radio" name="category" value="{{ $catSlug }}" {{ $currCatVal === $catSlug || request('category_id') == $cat->id ? 'checked' : '' }} class="w-4 h-4 text-wine-700 border-stone-300 focus:ring-wine-500">
                                         <span class="font-medium text-stone-700">{{ $cat->name }}</span>
                                     </label>
                                 @endforeach
@@ -415,8 +436,8 @@
 :where(:root) { --rp-bg:#F4F7F6; --rp-surface:#FFFFFF; --rp-surface2:#E2ECE9; --rp-ink:#1F2937; --rp-soft:#4B5563; --rp-line:#D5E1DC; --rp-link:#2D5A27; --rp-gold:#2D5A27; --rp-card:#FFFFFF }
 :where(html[data-theme="dark"]) { --rp-bg:#0F1714; --rp-surface:#16211C; --rp-surface2:#1D2B25; --rp-ink:#E6EEEA; --rp-soft:#9DB0A8; --rp-line:#2A3B34; --rp-link:#8FC987; --rp-card:#16211C }
 
-/* grid katalog: lebar kartu sama dengan kartu di beranda (200px) */
-.rp-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 200px)); gap:20px; justify-content:start }
+/* grid katalog: responsif mengisi lebar container tanpa ruang kosong berlebih di kanan */
+.rp-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(175px, 1fr)); gap:20px; justify-content:stretch }
 
 @keyframes rpPop {
     from {

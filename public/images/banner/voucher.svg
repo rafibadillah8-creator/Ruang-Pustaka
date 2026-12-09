@@ -1,0 +1,322 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 450" preserveAspectRatio="xMidYMid slice" width="1200" height="450" role="img" aria-label="Banner Voucher Paspor Konservasi dan Prangko Flora (Siang, Sore, Malam)">
+  <style>
+    .vp-serif { font-family: "Cormorant Garamond", Georgia, serif; }
+    .vp-sans { font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif; }
+    .vp-mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+
+    @keyframes vp-gentle-sway {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(1.6deg); }
+    }
+    @keyframes vp-cloud-drift {
+      0%, 100% { transform: translateX(-10px); }
+      50% { transform: translateX(14px); }
+    }
+    @keyframes vp-ripple-glide {
+      0%, 100% { transform: translateX(-12px); }
+      50% { transform: translateX(12px); }
+    }
+    @keyframes vp-bird-glide {
+      0%, 100% { transform: translate(0px, 0px); }
+      50% { transform: translate(6px, -6px); }
+    }
+    @keyframes vp-star-twinkle {
+      0%, 100% { opacity: 0.35; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.18); }
+    }
+    @keyframes vp-firefly-drift {
+      0%, 100% { opacity: 0.2; transform: translate(0px, 0px) scale(0.9); }
+      50% { opacity: 0.95; transform: translate(8px, -12px) scale(1.15); }
+    }
+    @keyframes vp-stamp-breathe {
+      0%, 100% { transform: rotate(-6deg) scale(1); }
+      50% { transform: rotate(-3deg) scale(1.03); }
+    }
+
+    .vp-sway-left { animation: vp-gentle-sway 9s ease-in-out infinite; transform-origin: 30px 450px; }
+    .vp-sway-right { animation: vp-gentle-sway 9.5s ease-in-out infinite; transform-origin: 1155px 450px; }
+    .vp-clouds { animation: vp-cloud-drift 15s ease-in-out infinite; }
+    .vp-ripples { animation: vp-ripple-glide 10s ease-in-out infinite; }
+    .vp-glider { animation: vp-bird-glide 5.8s ease-in-out infinite; }
+    .vp-star { animation: vp-star-twinkle 4.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .vp-firefly { animation: vp-firefly-drift 6s ease-in-out infinite; }
+    .vp-postmark { animation: vp-stamp-breathe 7s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+    .vp-time-layer { opacity: 0; pointer-events: none; transition: opacity 0.65s ease; }
+    .vp-time-layer.active { opacity: 1; pointer-events: auto; }
+    .vp-switcher-btn { cursor: pointer; }
+  </style>
+
+  <defs>
+    <linearGradient id="vp-sky-siang" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6AA49D"/>
+      <stop offset="100%" stop-color="#D6EAE0"/>
+    </linearGradient>
+    <linearGradient id="vp-river-siang" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2A7C76"/>
+      <stop offset="100%" stop-color="#1A5252"/>
+    </linearGradient>
+
+    <linearGradient id="vp-sky-sore" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#512A41"/>
+      <stop offset="100%" stop-color="#E89265"/>
+    </linearGradient>
+    <linearGradient id="vp-river-sore" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#554A59"/>
+      <stop offset="100%" stop-color="#2B2430"/>
+    </linearGradient>
+
+    <linearGradient id="vp-sky-malam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#08131A"/>
+      <stop offset="100%" stop-color="#142A33"/>
+    </linearGradient>
+    <linearGradient id="vp-river-malam" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0E2D35"/>
+      <stop offset="100%" stop-color="#07181E"/>
+    </linearGradient>
+
+    <linearGradient id="vp-scrim" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0D1C17" stop-opacity="0.88"/>
+      <stop offset="48%" stop-color="#0D1C17" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#0D1C17" stop-opacity="0.14"/>
+    </linearGradient>
+
+    <clipPath id="vp-banner-clip">
+      <rect width="1200" height="450" rx="12"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#vp-banner-clip)">
+    <!-- LAYER 1: SIANG -->
+    <g id="vp-siang" class="vp-time-layer active">
+      <rect width="1200" height="450" fill="url(#vp-sky-siang)"/>
+      <circle cx="960" cy="72" r="24" fill="#FFFDF4" opacity="0.92"/>
+      <g class="vp-clouds" fill="#F2FBF7" opacity="0.72">
+        <path d="M120 76 Q 152 54, 190 66 Q 222 46, 258 72 Z"/>
+        <path d="M620 82 Q 652 58, 690 70 Q 722 50, 758 76 Z"/>
+        <path d="M1010 92 Q 1038 74, 1070 84 Q 1098 70, 1126 92 Z"/>
+      </g>
+      <path d="M-20 220 Q 170 165, 360 225 Q 580 175, 810 245 Q 990 170, 1220 225 L 1220 450 L -20 450 Z" fill="#417B69"/>
+      <path d="M-20 275 Q 190 235, 410 295 Q 640 245, 880 300 Q 1040 255, 1220 290 L 1220 450 L -20 450 Z" fill="#27594B"/>
+      <path d="M280 278 C 460 290, 620 330, 520 450 L 1080 450 C 980 365, 890 300, 680 274 Z" fill="url(#vp-river-siang)"/>
+      <g class="vp-ripples" opacity="0.6">
+        <path d="M480 324 Q 680 318, 880 324 T 1090 324" fill="none" stroke="#CAEFE7" stroke-width="1.6" stroke-dasharray="24 18" opacity="0.75"/>
+        <path d="M480 356 Q 680 350, 880 356 T 1090 356" fill="none" stroke="#CAEFE7" stroke-width="1.6" stroke-dasharray="24 18" opacity="0.61"/>
+        <path d="M480 388 Q 680 382, 880 388 T 1090 388" fill="none" stroke="#CAEFE7" stroke-width="1.6" stroke-dasharray="24 18" opacity="0.47"/>
+        <path d="M480 420 Q 680 414, 880 420 T 1090 420" fill="none" stroke="#CAEFE7" stroke-width="1.6" stroke-dasharray="24 18" opacity="0.33"/>
+      </g>
+      <g class="vp-sway-left" fill="#173C32">
+        <path d="M25 450 C 35 360, 75 310, 115 268 C 65 295, 22 355, -5 450 Z"/>
+        <path d="M5 450 C 0 350, -10 280, -15 220 C -12 300, -8 380, -4 450 Z"/>
+      </g>
+      <g class="vp-sway-right" fill="#173C32">
+        <path d="M1135 450 C 1125 360, 1085 310, 1045 268 C 1095 295, 1138 355, 1165 450 Z"/>
+        <path d="M1165 450 C 1170 350, 1185 280, 1198 220 C 1196 300, 1192 380, 1188 450 Z"/>
+      </g>
+      <g transform="translate(290, 130)" class="vp-glider">
+        <path d="M0 0 C -11 -11, -21 -3, -14 6 Z" fill="#F2B950"/>
+        <path d="M0 0 C 11 -11, 21 -3, 14 6 Z" fill="#F2B950"/>
+      </g>
+      <g transform="translate(650, 155)" class="vp-glider">
+        <path d="M0 0 C -14 -14, -26 -4, -18 8 Z" fill="#F2B950"/>
+        <path d="M0 0 C 14 -14, 26 -4, 18 8 Z" fill="#F2B950"/>
+        <line x1="0" y1="-6" x2="0" y2="10" stroke="#1E2B25" stroke-width="2"/>
+      </g>
+    </g>
+
+    <!-- LAYER 2: SORE -->
+    <g id="vp-sore" class="vp-time-layer">
+      <rect width="1200" height="450" fill="url(#vp-sky-sore)"/>
+      <circle cx="920" cy="148" r="66" fill="#FFAA64" opacity="0.24"/>
+      <circle cx="920" cy="148" r="34" fill="#FFD186"/>
+      <path d="M-20 220 Q 170 165, 360 225 Q 580 175, 810 245 Q 990 170, 1220 225 L 1220 450 L -20 450 Z" fill="#493744"/>
+      <path d="M-20 275 Q 190 235, 410 295 Q 640 245, 880 300 Q 1040 255, 1220 290 L 1220 450 L -20 450 Z" fill="#30232D"/>
+      <path d="M280 278 C 460 290, 620 330, 520 450 L 1080 450 C 980 365, 890 300, 680 274 Z" fill="url(#vp-river-sore)"/>
+      <g class="vp-ripples" opacity="0.6">
+        <path d="M480 324 Q 680 318, 880 324 T 1090 324" fill="none" stroke="#F5BD8C" stroke-width="1.6" stroke-dasharray="24 18" opacity="0.75"/>
+        <path d="M480 356 Q 680 350, 880 356 T 1090 356" fill="none" stroke="#F5BD8C" stroke-width="1.6" stroke-dasharray="24 18" opacity="0.61"/>
+        <path d="M480 388 Q 680 382, 880 388 T 1090 388" fill="none" stroke="#F5BD8C" stroke-width="1.6" stroke-dasharray="24 18" opacity="0.47"/>
+        <path d="M480 420 Q 680 414, 880 420 T 1090 420" fill="none" stroke="#F5BD8C" stroke-width="1.6" stroke-dasharray="24 18" opacity="0.33"/>
+      </g>
+      <g class="vp-sway-left" fill="#1F161D">
+        <path d="M25 450 C 35 360, 75 310, 115 268 C 65 295, 22 355, -5 450 Z"/>
+        <path d="M5 450 C 0 350, -10 280, -15 220 C -12 300, -8 380, -4 450 Z"/>
+      </g>
+      <g class="vp-sway-right" fill="#1F161D">
+        <path d="M1135 450 C 1125 360, 1085 310, 1045 268 C 1095 295, 1138 355, 1165 450 Z"/>
+        <path d="M1165 450 C 1170 350, 1185 280, 1198 220 C 1196 300, 1192 380, 1188 450 Z"/>
+      </g>
+      <g class="vp-glider" stroke="#2D1B20" stroke-width="2.1" fill="none" stroke-linecap="round">
+        <path d="M320 140 Q 332 128, 344 138 Q 356 128, 368 140"/>
+        <path d="M685 162 Q 696 150, 707 160 Q 718 150, 729 162"/>
+        <path d="M745 180 Q 753 172, 761 178 Q 769 172, 777 180"/>
+      </g>
+    </g>
+
+    <!-- LAYER 3: MALAM -->
+    <g id="vp-malam" class="vp-time-layer">
+      <rect width="1200" height="450" fill="url(#vp-sky-malam)"/>
+      <g fill="#EBF8F5">
+        <circle cx="90" cy="50" r="1.6" class="vp-star" style="animation-delay: 0s"/>
+        <circle cx="215" cy="36" r="1.6" class="vp-star" style="animation-delay: 0.45s"/>
+        <circle cx="345" cy="64" r="1.6" class="vp-star" style="animation-delay: 0.9s"/>
+        <circle cx="475" cy="40" r="1.6" class="vp-star" style="animation-delay: 1.35s"/>
+        <circle cx="610" cy="44" r="1.6" class="vp-star" style="animation-delay: 1.8s"/>
+        <circle cx="710" cy="62" r="1.6" class="vp-star" style="animation-delay: 2.25s"/>
+        <circle cx="805" cy="36" r="1.6" class="vp-star" style="animation-delay: 2.7s"/>
+        <circle cx="890" cy="64" r="1.6" class="vp-star" style="animation-delay: 3.15s"/>
+        <circle cx="985" cy="42" r="1.6" class="vp-star" style="animation-delay: 3.6s"/>
+        <circle cx="1095" cy="58" r="1.6" class="vp-star" style="animation-delay: 4.05s"/>
+      </g>
+      <path d="M1045 48 A 17 17 0 1 0 1067 72 A 13 13 0 1 1 1045 48 Z" fill="#EFEBD6"/>
+      <path d="M-20 220 Q 170 165, 360 225 Q 580 175, 810 245 Q 990 170, 1220 225 L 1220 450 L -20 450 Z" fill="#0E2522"/>
+      <path d="M-20 275 Q 190 235, 410 295 Q 640 245, 880 300 Q 1040 255, 1220 290 L 1220 450 L -20 450 Z" fill="#091A18"/>
+      <path d="M280 278 C 460 290, 620 330, 520 450 L 1080 450 C 980 365, 890 300, 680 274 Z" fill="url(#vp-river-malam)"/>
+      <g class="vp-ripples" opacity="0.6">
+        <path d="M480 324 Q 680 318, 880 324 T 1090 324" fill="none" stroke="#7CEBD5" stroke-width="1.6" stroke-dasharray="24 18" opacity="0.75"/>
+        <path d="M480 356 Q 680 350, 880 356 T 1090 356" fill="none" stroke="#7CEBD5" stroke-width="1.6" stroke-dasharray="24 18" opacity="0.61"/>
+        <path d="M480 388 Q 680 382, 880 388 T 1090 388" fill="none" stroke="#7CEBD5" stroke-width="1.6" stroke-dasharray="24 18" opacity="0.47"/>
+        <path d="M480 420 Q 680 414, 880 420 T 1090 420" fill="none" stroke="#7CEBD5" stroke-width="1.6" stroke-dasharray="24 18" opacity="0.33"/>
+      </g>
+      <g class="vp-sway-left" fill="#05100E">
+        <path d="M25 450 C 35 360, 75 310, 115 268 C 65 295, 22 355, -5 450 Z"/>
+        <path d="M5 450 C 0 350, -10 280, -15 220 C -12 300, -8 380, -4 450 Z"/>
+      </g>
+      <g class="vp-sway-right" fill="#05100E">
+        <path d="M1135 450 C 1125 360, 1085 310, 1045 268 C 1095 295, 1138 355, 1165 450 Z"/>
+        <path d="M1165 450 C 1170 350, 1185 280, 1198 220 C 1196 300, 1192 380, 1188 450 Z"/>
+      </g>
+      <g fill="#90F5D6">
+        <circle cx="160" cy="310" r="2.3" class="vp-firefly" style="animation-delay: 0s"/>
+        <circle cx="350" cy="340" r="2.3" class="vp-firefly" style="animation-delay: 0.65s"/>
+        <circle cx="615" cy="295" r="2.3" class="vp-firefly" style="animation-delay: 1.3s"/>
+        <circle cx="715" cy="345" r="2.3" class="vp-firefly" style="animation-delay: 1.95s"/>
+        <circle cx="835" cy="315" r="2.3" class="vp-firefly" style="animation-delay: 2.6s"/>
+        <circle cx="990" cy="358" r="2.3" class="vp-firefly" style="animation-delay: 3.25s"/>
+        <circle cx="1085" cy="292" r="2.3" class="vp-firefly" style="animation-delay: 3.9s"/>
+      </g>
+    </g>
+
+    <!-- FOREGROUND SCRIM & PASPOR KONSERVASI ARTIFACT -->
+    <rect id="vp-static-scrim" width="1200" height="450" fill="url(#vp-scrim)"/>
+
+    <g id="vp-static-text" transform="translate(52, 74)">
+      <text x="0" y="0" class="vp-sans" font-size="13" font-weight="500" fill="#AEE6D0">
+        Paspor Konservasi Pustaka · Edisi Perdana &amp; Peta Taman Nasional
+      </text>
+      <text x="0" y="54" class="vp-serif" font-size="46" font-weight="600" fill="#FFFFFF">
+        Paspor Konservasi &amp;
+      </text>
+      <text x="0" y="102" class="vp-serif" font-size="46" font-weight="600" fill="#FFFFFF">
+        Prangko Flora Endemik
+      </text>
+      <text x="0" y="144" class="vp-sans" font-size="14.5" fill="#DAEBE3">
+        Klaim potongan langsung untuk bundel buku konservasi hutan hujan
+      </text>
+      <text x="0" y="166" class="vp-sans" font-size="14.5" fill="#DAEBE3">
+        serta dapatkan lembar prangko botani edisi khusus.
+      </text>
+      <g transform="translate(0, 204)">
+        <rect x="0" y="0" width="160" height="44" rx="8" fill="#17362C" stroke="#9CD8C1" stroke-opacity="0.55" stroke-width="1"/>
+        <text x="80" y="27" text-anchor="middle" class="vp-mono" font-size="14" font-weight="600" fill="#EAF6F0">KONSERVASI40</text>
+        <rect x="174" y="0" width="176" height="44" rx="8" fill="#B6E8CE"/>
+        <text x="262" y="27" text-anchor="middle" class="vp-sans" font-size="14" font-weight="600" fill="#0E241C">Klaim di Katalog →</text>
+      </g>
+    </g>
+
+    <g id="vp-static-card" transform="translate(718, 58)">
+      <rect x="0" y="0" width="430" height="334" rx="12" fill="#F8F6EE" stroke="#D4DFD6" stroke-width="1.2"/>
+      <text x="26" y="34" class="vp-mono" font-size="11" font-weight="500" fill="#556B5E" letter-spacing="0.8">KARTU PRANGKO &amp; POTONGAN</text>
+      <text x="26" y="70" class="vp-serif" font-size="31" font-weight="600" fill="#133829">Potongan Rp 40.000</text>
+      <line x1="26" y1="94" x2="404" y2="94" stroke="#D5D9CD" stroke-width="1"/>
+
+      <g transform="translate(326, 12)" class="vp-postmark">
+        <circle cx="39" cy="39" r="34" fill="none" stroke="#2B6B52" stroke-width="1.6" stroke-dasharray="4 2"/>
+        <circle cx="39" cy="39" r="24" fill="none" stroke="#2B6B52" stroke-width="1"/>
+        <path d="M39 24 C 33 32, 33 42, 39 52 C 45 42, 45 32, 39 24 Z" fill="#2B6B52" opacity="0.22"/>
+        <path d="M27 39 L 51 39" stroke="#2B6B52" stroke-width="1.2" stroke-dasharray="2 2"/>
+      </g>
+
+      <g transform="translate(26, 112)">
+        <rect x="0" y="0" width="182" height="156" rx="8" fill="#EEF3ED" stroke="#A5B5AA" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <text x="14" y="22" class="vp-mono" font-size="10" font-weight="500" fill="#476152">SPEC. 01</text>
+        <text x="168" y="22" text-anchor="end" class="vp-mono" font-size="10" fill="#476152">FLORA</text>
+        <g transform="translate(36, 42)">
+          <path d="M55 68 C 55 44, 55 24, 55 10" stroke="#245C46" stroke-width="2.4" fill="none"/>
+          <path d="M55 32 C 38 14, 20 22, 30 38 C 40 46, 55 36, 55 32 Z" fill="#D47488"/>
+          <path d="M55 32 C 72 14, 90 22, 80 38 C 70 46, 55 36, 55 32 Z" fill="#E3909F"/>
+          <circle cx="55" cy="32" r="5" fill="#F2C864"/>
+        </g>
+        <text x="14" y="138" class="vp-serif" font-size="15" font-weight="600" fill="#183226">Phalaenopsis amabilis</text>
+      </g>
+
+      <g transform="translate(222, 112)">
+        <rect x="0" y="0" width="182" height="156" rx="8" fill="#EEF3ED" stroke="#A5B5AA" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <text x="14" y="22" class="vp-mono" font-size="10" font-weight="500" fill="#476152">SPEC. 02</text>
+        <text x="168" y="22" text-anchor="end" class="vp-mono" font-size="10" fill="#476152">FAUNA</text>
+        <g transform="translate(32, 42)">
+          <path d="M24 44 C 38 22, 66 22, 80 38 C 66 52, 38 52, 24 44 Z" fill="#2B5E50"/>
+          <path d="M78 33 Q 102 27, 108 35 Q 94 41, 78 38 Z" fill="#D98B43"/>
+          <circle cx="70" cy="33" r="2.5" fill="#FFFDF5"/>
+        </g>
+        <text x="14" y="138" class="vp-serif" font-size="15" font-weight="600" fill="#183226">Buceros rhinoceros</text>
+      </g>
+
+      <line x1="26" y1="288" x2="404" y2="288" stroke="#D5D9CD" stroke-width="1"/>
+      <text x="26" y="313" class="vp-mono" font-size="12" fill="#4C6255">CAGAR RIMBA · SUMATRA</text>
+      <text x="404" y="313" text-anchor="end" class="vp-mono" font-size="12.5" font-weight="600" fill="#133829">KONSERVASI40</text>
+    </g>
+
+    <g id="vp-switcher" transform="translate(972, 14)" class="vp-sans" font-size="11" font-weight="600">
+      <rect x="0" y="0" width="214" height="30" rx="7" fill="#0B1612" fill-opacity="0.72" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1"/>
+      <g id="vp-btn-siang" class="vp-switcher-btn">
+        <rect x="4" y="4" width="66" height="22" rx="5" fill="#B6E8CE"/>
+        <text x="37" y="19" text-anchor="middle" fill="#0E241C">Siang</text>
+      </g>
+      <g id="vp-btn-sore" class="vp-switcher-btn">
+        <rect x="74" y="4" width="66" height="22" rx="5" fill="transparent"/>
+        <text x="107" y="19" text-anchor="middle" fill="#DCE9E2">Sore</text>
+      </g>
+      <g id="vp-btn-malam" class="vp-switcher-btn">
+        <rect x="144" y="4" width="66" height="22" rx="5" fill="transparent"/>
+        <text x="177" y="19" text-anchor="middle" fill="#DCE9E2">Malam</text>
+      </g>
+    </g>
+  </g>
+
+  <script><![CDATA[
+    (function () {
+      var modes = ['siang', 'sore', 'malam'];
+      function setMode(mode) {
+        for (var i = 0; i < modes.length; i++) {
+          var m = modes[i];
+          var layer = document.getElementById('vp-' + m);
+          var btn = document.getElementById('vp-btn-' + m);
+          if (layer) {
+            if (m === mode) layer.classList.add('active');
+            else layer.classList.remove('active');
+          }
+          if (btn) {
+            var rect = btn.querySelector('rect');
+            var text = btn.querySelector('text');
+            if (rect && text) {
+              if (m === mode) {
+                rect.setAttribute('fill', '#B6E8CE');
+                text.setAttribute('fill', '#0E241C');
+              } else {
+                rect.setAttribute('fill', 'transparent');
+                text.setAttribute('fill', '#DCE9E2');
+              }
+            }
+          }
+        }
+      }
+      for (var j = 0; j < modes.length; j++) {
+        (function (m) {
+          var btn = document.getElementById('vp-btn-' + m);
+          if (btn) btn.addEventListener('click', function () { setMode(m); });
+        })(modes[j]);
+      }
+    })();
+  ]]></script>
+</svg>

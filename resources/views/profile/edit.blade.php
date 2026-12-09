@@ -212,6 +212,9 @@
                         $bkTitle    = $bk->title ?? 'Buku tidak tersedia';
                         $bkHasCover = $bk && $bk->cover_image && $bk->cover_image !== 'default_cover.jpg';
                         $paid       = (float) $p->price;
+                        // Harga asli (harga buku saat ini) dicoret kalau dibeli dengan voucher
+                        $orig       = (float) ($bk->price ?? 0);
+                        $diskon     = $p->voucher_code && $orig > $paid;
                     @endphp
                     <article class="pf-rev">
                         <div class="pf-cover">
@@ -232,8 +235,11 @@
                                 @endif
                             </p>
                         </div>
-                        <div style="font-weight:700;white-space:nowrap">
-                            {{ $paid > 0 ? 'Rp ' . number_format($paid, 0, ',', '.') : 'Gratis' }}
+                        <div style="font-weight:700;white-space:nowrap;text-align:right">
+                            @if ($diskon)
+                                <div class="pf-muted" style="font-size:.75rem;font-weight:500;text-decoration:line-through">Rp {{ number_format($orig, 0, ',', '.') }}</div>
+                            @endif
+                            <div @if($paid <= 0) style="color:#4f9e45" @endif>{{ $paid > 0 ? 'Rp ' . number_format($paid, 0, ',', '.') : 'Gratis' }}</div>
                         </div>
                     </article>
                 @empty

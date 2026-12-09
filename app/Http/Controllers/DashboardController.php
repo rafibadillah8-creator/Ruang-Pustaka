@@ -19,7 +19,11 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Voucher;
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class DashboardController extends Controller
 {
@@ -41,8 +45,118 @@ class DashboardController extends Controller
         return $q;
     }
 
-    public function index()
+    protected function validateBestSellerFilters(
+        Request $request,
+        array $rules,
+        string $period,
+        array $messages = []
+    ): array|RedirectResponse {
+        $validator = Validator::make($request->all(), $rules, $messages);
+
+        if ($validator->fails()) {
+            return redirect()->route('admin.dashboard', ['sales_period' => $period])
+                ->withErrors($validator);
+        }
+
+        return $validator->validated();
+    }
+
+    public function index(Request $request)
     {
+        $today = Carbon::today();
+        $monthStart = $today->copy()->startOfMonth();
+        $weekOptions = [];
+        $weekCursor = $monthStart->copy()->startOfWeek(Carbon::MONDAY);
+
+        while ($weekCursor->lte($today)) {
+            $weekStart = $weekCursor->lt($monthStart) ? $monthStart->copy() : $weekCursor->copy();
+            $weekEnd = $weekCursor->copy()->endOfWeek(Carbon::SUNDAY);
+            if ($weekEnd->lt($monthStart)) {
+                $weekEnd = $monthStart->copy();
+            }
+            if ($weekEnd->gt($today)) {
+                $weekEnd = $today->copy();
+            }
+
+            $weekOptions[] = [
+                'value' => $weekStart->toDateString(),
+                'start' => $weekStart->toDateString(),
+                'end' => $weekEnd->toDateString(),
+                'label' => $weekStart->translatedFormat('d M') . ' - ' . $weekEnd->translatedFormat('d M'),
+            ];
+            $weekCursor->addWeek();
+        }
+
+        $monthOptions = [];
+        for ($month = 1; $month <= $today->month; $month++) {
+            $monthDate = Carbon::create($today->year, $month, 1);
+            $monthOptions[] = [
+                'value' => $monthDate->format('Y-m'),
+                'start' => $monthDate->toDateString(),
+                'end' => $monthDate->copy()->endOfMonth()->min($today)->toDateString(),
+                'label' => $monthDate->translatedFormat('F Y'),
+            ];
+        }
+
+        $period = $request->query('sales_period', 'daily');
+        if (!in_array($period, ['daily', 'weekly', 'monthly'], true)) {
+            return redirect()->route('admin.dashboard')
+                ->withErrors(['sales_period' => 'Pilihan periode buku terlaris tidak valid.']);
+        }
+
+        if ($period === 'daily') {
+            $request->merge([
+                'start_date' => $request->query('start_date', $monthStart->toDateString()),
+                'end_date' => $request->query('end_date', $today->toDateString()),
+            ]);
+            $validated = $this->validateBestSellerFilters($request, [
+                'start_date' => ['required', 'date', 'before_or_equal:today'],
+                'end_date' => ['required', 'date', 'after_or_equal:start_date', 'before_or_equal:today'],
+            ], $period, [
+                'end_date.after_or_equal' => 'Tanggal akhir harus sama dengan atau setelah tanggal awal.',
+                'start_date.before_or_equal' => 'Tanggal awal tidak boleh melewati hari ini.',
+                'end_date.before_or_equal' => 'Tanggal akhir tidak boleh melewati hari ini.',
+            ]);
+            if ($validated instanceof RedirectResponse) {
+                return $validated;
+            }
+            $rangeStart = Carbon::parse($validated['start_date'])->startOfDay();
+            $rangeEnd = Carbon::parse($validated['end_date'])->endOfDay();
+            $periodLabel = $rangeStart->translatedFormat('d M Y') . ' - ' . $rangeEnd->translatedFormat('d M Y');
+        } elseif ($period === 'weekly') {
+            $weekValues = array_column($weekOptions, 'value');
+            $defaultWeek = $weekOptions[count($weekOptions) - 1]['value'];
+            $request->merge(['week_start' => $request->query('week_start', $defaultWeek)]);
+            $validated = $this->validateBestSellerFilters($request, [
+                'week_start' => ['required', Rule::in($weekValues)],
+            ], $period, [
+                'week_start.in' => 'Pilihan minggu tidak valid.',
+            ]);
+            if ($validated instanceof RedirectResponse) {
+                return $validated;
+            }
+            $selectedWeek = collect($weekOptions)->firstWhere('value', $validated['week_start']);
+            $rangeStart = Carbon::parse($selectedWeek['start'])->startOfDay();
+            $rangeEnd = Carbon::parse($selectedWeek['end'])->endOfDay();
+            $periodLabel = 'Minggu ' . $selectedWeek['label'];
+        } else {
+            $monthValues = array_column($monthOptions, 'value');
+            $currentMonth = $today->format('Y-m');
+            $request->merge(['month' => $request->query('month', $currentMonth)]);
+            $validated = $this->validateBestSellerFilters($request, [
+                'month' => ['required', Rule::in($monthValues)],
+            ], $period, [
+                'month.in' => 'Pilihan bulan tidak valid.',
+            ]);
+            if ($validated instanceof RedirectResponse) {
+                return $validated;
+            }
+            $selectedMonth = collect($monthOptions)->firstWhere('value', $validated['month']);
+            $rangeStart = Carbon::parse($selectedMonth['start'])->startOfDay();
+            $rangeEnd = Carbon::parse($selectedMonth['end'])->endOfDay();
+            $periodLabel = $selectedMonth['label'];
+        }
+
         $revenue      = (float) $this->sales()->sum('price');
         $txCount      = $this->sales()->count();
         $activeMonths = (int) $this->sales()
@@ -50,6 +164,7 @@ class DashboardController extends Controller
         $soldTitles   = (int) $this->sales()->distinct()->count('book_id');
 
         $bestSellers = $this->sales()
+            ->whereBetween('transactions.created_at', [$rangeStart, $rangeEnd])
             ->join('books', 'books.id', '=', 'transactions.book_id')
             ->select(
                 'books.title',
@@ -153,6 +268,22 @@ class DashboardController extends Controller
                 'book'        => $soldTitles ? round($revenue / $soldTitles) : 0,
             ],
             'best_sellers'   => $bestSellers,
+            'best_sellers_filter' => [
+                'period' => $period,
+                'start_date' => $period === 'daily' ? $rangeStart->toDateString() : null,
+                'end_date' => $period === 'daily' ? $rangeEnd->toDateString() : null,
+                'week_start' => $period === 'weekly' ? $selectedWeek['value'] : null,
+                'month' => $period === 'monthly' ? $selectedMonth['value'] : null,
+                'week_options' => array_map(fn ($option) => [
+                    'value' => $option['value'],
+                    'label' => $option['label'],
+                ], $weekOptions),
+                'month_options' => array_map(fn ($option) => [
+                    'value' => $option['value'],
+                    'label' => $option['label'],
+                ], $monthOptions),
+                'range_label' => $periodLabel,
+            ],
             'category_sales' => $categorySales,
             'user_growth'    => [
                 'labels' => $labels,

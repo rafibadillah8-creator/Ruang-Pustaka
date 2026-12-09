@@ -90,6 +90,7 @@
                                 </svg>
                                 Profil
                             </a>
+                            @if (!Auth::user()->isAdmin())
                             <a role="menuitem" href="{{ route('books.myBooks') }}"
                                 class="flex items-center gap-3 px-4 py-2.5 text-xs font-medium text-wine-100 hover:text-gold-400 hover:bg-wine-800/60 transition-colors">
                                 <svg class="w-4 h-4 shrink-0 text-gold-400/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -106,6 +107,7 @@
                                 </svg>
                                 Wishlist
                             </a>
+                            @endif
                             <hr class="border-wine-800/80 my-1.5">
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
@@ -144,7 +146,7 @@
         </main>
     </div>
 
-    <!-- Footer -->
+     <!-- Footer -->
     <footer class="border-t border-wine-900 bg-gradient-to-r from-wine-900 via-ink-900 to-wine-900 mt-16 py-6 text-center text-xs text-wine-200">
         <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-3">
             <div class="flex items-center gap-2 font-semibold text-wine-50">
@@ -156,5 +158,10 @@
     </footer>
 
     @stack('scripts')
+
+    {{-- Pop-up selamat datang (hanya muncul di halaman utama) --}}
+    @if(request()->is('/'))
+        @include('partials.welcome-modal')
+    @endif
 </body>
 </html>

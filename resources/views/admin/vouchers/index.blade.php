@@ -120,16 +120,17 @@
                             @php
                                 $vNilai = rtrim(rtrim(number_format((float) $voucher->value, 2, '.', ''), '0'), '.');
                                 $vData  = [
-                                    'id'          => $voucher->id,
-                                    'code'        => $voucher->code,
-                                    'type'        => $voucher->type,
-                                    'value'       => $vNilai,
-                                    'scope'       => $voucher->scope,
-                                    'books'       => $voucher->books->pluck('id')->all(),
-                                    'usage_limit' => $voucher->usage_limit,
-                                    'used_count'  => (int) $voucher->used_count,
-                                    'expires_at'  => $voucher->expires_at ? $voucher->expires_at->format('Y-m-d') : null,
-                                    'is_active'   => (bool) $voucher->is_active,
+                                    'id'             => $voucher->id,
+                                    'code'           => $voucher->code,
+                                    'type'           => $voucher->type,
+                                    'value'          => $vNilai,
+                                    'scope'          => $voucher->scope,
+                                    'books'          => $voucher->books->pluck('id')->all(),
+                                    'usage_limit'    => $voucher->usage_limit,
+                                    'per_user_limit' => $voucher->per_user_limit,
+                                    'used_count'     => (int) $voucher->used_count,
+                                    'expires_at'     => $voucher->expires_at ? $voucher->expires_at->format('Y-m-d') : null,
+                                    'is_active'      => (bool) $voucher->is_active,
                                 ];
                             @endphp
                             <tr>
@@ -138,7 +139,12 @@
                                     @if ($voucher->type === 'percentage') {{ $vNilai }}% @else Rp {{ number_format((float) $voucher->value, 0, ',', '.') }} @endif
                                 </td>
                                 <td class="vc-soft">{{ $voucher->scope === 'all' ? 'Semua buku' : $voucher->books->count() . ' buku tertentu' }}</td>
-                                <td class="vc-num vc-soft">{{ $voucher->used_count }}{{ $voucher->usage_limit ? ' / ' . $voucher->usage_limit : '' }}</td>
+                                <td class="vc-num vc-soft">
+                                    <div>{{ $voucher->used_count }}{{ $voucher->usage_limit ? ' / ' . $voucher->usage_limit : '' }}</div>
+                                    <div style="font-size:11px;opacity:.75">
+                                        {{ $voucher->per_user_limit ? 'Maks. ' . $voucher->per_user_limit . 'x / akun' : 'Tanpa batas / akun' }}
+                                    </div>
+                                </td>
                                 <td class="vc-soft">{{ $voucher->expires_at ? $voucher->expires_at->format('d M Y') : 'Tidak ada' }}</td>
                                 <td>
                                     @if ($voucher->is_active)
@@ -251,15 +257,21 @@
 
             <div class="ad-row ad-row--2">
                 <div class="ad-field">
-                    <label class="ad-lbl" for="vc-limit">Batas pemakaian</label>
+                    <label class="ad-lbl" for="vc-limit">Batas total pemakaian</label>
                     <input class="ad-in" id="vc-limit" type="number" min="1" name="usage_limit" value="{{ old('usage_limit') }}" placeholder="Kosongkan kalau tanpa batas">
-                    <p class="ad-hint" id="vc-used">Kosongkan kalau tanpa batas.</p>
+                    <p class="ad-hint" id="vc-used">Kosongkan kalau tanpa batas total.</p>
                 </div>
                 <div class="ad-field">
-                    <label class="ad-lbl" for="vc-expires">Tanggal kadaluarsa</label>
-                    <input class="ad-in" id="vc-expires" type="date" name="expires_at" value="{{ old('expires_at') }}">
-                    <p class="ad-hint">Kosongkan kalau voucher tidak kadaluarsa.</p>
+                    <label class="ad-lbl" for="vc-user-limit">Batas per pengguna</label>
+                    <input class="ad-in" id="vc-user-limit" type="number" min="1" name="per_user_limit" value="{{ old('per_user_limit', 1) }}" placeholder="Contoh: 1">
+                    <p class="ad-hint">Berapa kali 1 akun boleh memakai (isi 1 untuk sekali saja).</p>
                 </div>
+            </div>
+
+            <div class="ad-field">
+                <label class="ad-lbl" for="vc-expires">Tanggal kadaluarsa</label>
+                <input class="ad-in" id="vc-expires" type="date" name="expires_at" value="{{ old('expires_at') }}">
+                <p class="ad-hint">Kosongkan kalau voucher tidak kadaluarsa.</p>
             </div>
 
             <div class="ad-field" id="vc-active-wrap" hidden>
@@ -349,6 +361,7 @@
             var sel = (d.books || []).map(String);
             [].forEach.call(dlg.querySelectorAll('.vc-book input'), function (c) { c.checked = sel.indexOf(c.value) > -1; });
             $('vc-limit').value = d.usage_limit != null ? d.usage_limit : '';
+            $('vc-user-limit').value = d.per_user_limit != null ? d.per_user_limit : (mode === 'create' ? 1 : '');
             original = d.expires_at || '';
             $('vc-expires').value = original;
             $('vc-active').checked = d.is_active !== false;

@@ -10,17 +10,48 @@ class Voucher extends Model
     // used_count dan is_active DIHAPUS dari fillable agar tidak bisa dimanipulasi via mass assignment
     protected $fillable = [
         'code', 'type', 'value', 'scope',
-        'usage_limit', 'expires_at',
+        'usage_limit', 'per_user_limit', 'expires_at',
     ];
 
     protected $casts = [
         'expires_at' => 'datetime',
         'is_active' => 'boolean',
+        'usage_limit' => 'integer',
+        'per_user_limit' => 'integer',
     ];
 
     public function books(): BelongsToMany
     {
         return $this->belongsToMany(Book::class);
+    }
+
+    // Cek apakah user tertentu sudah mencapai batas pemakaian voucher ini
+    public function canBeUsedByUser($userId): bool
+    {
+        if ($this->per_user_limit === null || $this->per_user_limit <= 0) {
+            return true;
+        }
+
+        if (!$userId) {
+            return true;
+        }
+
+        $usedTimes = PaymentOrder::where('user_id', $userId)
+            ->where('voucher_code', $this->code)
+            ->where('status', 'paid')
+            ->count();
+
+        return $usedTimes < $this->per_user_limit;
+    }
+
+    public function userUsageCount($userId): int
+    {
+        if (!$userId) return 0;
+
+        return PaymentOrder::where('user_id', $userId)
+            ->where('voucher_code', $this->code)
+            ->where('status', 'paid')
+            ->count();
     }
 
     // Cek apakah voucher berlaku untuk buku tertentu

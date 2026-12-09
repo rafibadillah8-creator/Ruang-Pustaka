@@ -149,7 +149,8 @@ class Book extends Model
             return asset('images/default_cover.jpg');
         }
         if ($p === 'db') {
-            return route('books.cover', $this->id);
+            $ver = $this->updated_at ? $this->updated_at->timestamp : 1;
+            return route('books.cover', ['id' => $this->id, 'v' => $ver]);
         }
 
         return preg_match('#^https?://#i', $p) ? $p : asset('storage/' . $p);

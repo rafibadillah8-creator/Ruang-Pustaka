@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class UserPhoto extends Model
 {
-    protected $fillable = ['user_id', 'mime', 'data'];
+    protected $fillable = ['user_id', 'path'];
 
     public function user()
     {

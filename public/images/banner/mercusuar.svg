@@ -1,0 +1,289 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 450" preserveAspectRatio="xMidYMid slice" width="1200" height="450" role="img" aria-label="Pesisir mercusuar Ruang Pustaka">
+  <style>
+    @keyframes ms-gentle-sway {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+      50% { transform: translate3d(4px, -3px, 0) rotate(1.3deg); }
+    }
+    @keyframes ms-firefly-drift {
+      0%, 100% { opacity: 0.15; transform: translate3d(0, 0, 0) scale(0.9); }
+      50% { opacity: 0.92; transform: translate3d(8px, -12px, 0) scale(1.15); }
+    }
+    @keyframes ms-ripple-glide {
+      0%, 100% { transform: translate3d(-12px, 0, 0); }
+      50% { transform: translate3d(12px, 0, 0); }
+    }
+    @keyframes ms-cloud-drift {
+      0%, 100% { transform: translate3d(-10px, 0, 0); }
+      50% { transform: translate3d(14px, -2px, 0); }
+    }
+    @keyframes ms-bird-glide {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+      50% { transform: translate3d(6px, -6px, 0) rotate(-1.5deg); }
+    }
+    @keyframes ms-boat-glide {
+      0%, 100% { transform: translate3d(745px, 282px, 0) rotate(0deg); }
+      50% { transform: translate3d(751px, 276px, 0) rotate(-1.5deg); }
+    }
+    @keyframes ms-star-twinkle {
+      0%, 100% { opacity: 0.35; transform: scale(0.85); }
+      50% { opacity: 0.98; transform: scale(1.18); }
+    }
+    @keyframes ms-lantern-pulse {
+      0%, 100% { opacity: 0.65; transform: scale(0.97); }
+      50% { opacity: 1; transform: scale(1.04); }
+    }
+    @keyframes ms-beacon-sweep {
+      0%, 100% { opacity: 0.42; transform: rotate(-7deg); }
+      50% { opacity: 0.72; transform: rotate(7deg); }
+    }
+    .ms-sway { animation: ms-gentle-sway 9s ease-in-out infinite; transform-origin: 940px 300px; }
+    .ms-firefly { animation: ms-firefly-drift 6s ease-in-out infinite; }
+    .ms-ripple { animation: ms-ripple-glide 10s ease-in-out infinite; }
+    .ms-clouds { animation: ms-cloud-drift 15s ease-in-out infinite; }
+    .ms-birds { animation: ms-bird-glide 5.8s ease-in-out infinite; }
+    .ms-boat { animation: ms-boat-glide 5.8s ease-in-out infinite; }
+    .ms-star { animation: ms-star-twinkle 4.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .ms-pulse { animation: ms-lantern-pulse 4.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .ms-beam { animation: ms-beacon-sweep 7.5s ease-in-out infinite; transform-origin: 992px 118px; }
+    .ms-time-layer { transition: opacity 0.65s ease; }
+    .ms-btn { cursor: pointer; font-family: system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 600; }
+  </style>
+
+  <defs>
+    <linearGradient id="ms-sky-siang" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6D95AD" />
+      <stop offset="55%" stop-color="#A8C5D4" />
+      <stop offset="100%" stop-color="#DCE8ED" />
+    </linearGradient>
+    <linearGradient id="ms-sea-siang" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2A6378" />
+      <stop offset="100%" stop-color="#133545" />
+    </linearGradient>
+    <linearGradient id="ms-sky-sore" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#36233B" />
+      <stop offset="55%" stop-color="#BD5A42" />
+      <stop offset="100%" stop-color="#F2A56B" />
+    </linearGradient>
+    <linearGradient id="ms-sea-sore" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3B3D52" />
+      <stop offset="100%" stop-color="#181E2B" />
+    </linearGradient>
+    <linearGradient id="ms-sky-malam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#050914" />
+      <stop offset="55%" stop-color="#0D192B" />
+      <stop offset="100%" stop-color="#182A3E" />
+    </linearGradient>
+    <linearGradient id="ms-sea-malam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0A1A28" />
+      <stop offset="100%" stop-color="#040B12" />
+    </linearGradient>
+    <linearGradient id="ms-lh-beam" x1="1" y1="0.5" x2="0" y2="0.5">
+      <stop offset="0%" stop-color="#FFE99E" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#FFE99E" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <!-- LAYER 1: SIANG -->
+  <g id="ms-siang" class="ms-time-layer" opacity="1">
+    <rect width="1200" height="290" fill="url(#ms-sky-siang)" />
+    <circle cx="670" cy="78" r="24" fill="#FFFDF5" opacity="0.92" />
+    <g class="ms-clouds" opacity="0.72" fill="#F4F8FA">
+      <path d="M510 92 Q 535 66, 568 78 Q 598 54, 636 78 Q 664 74, 676 92 Z" />
+      <path d="M790 66 Q 815 48, 845 58 Q 872 42, 900 66 Z" />
+    </g>
+    <rect y="286" width="1200" height="164" fill="url(#ms-sea-siang)" />
+    <path d="M540 288 L 560 228 L 586 226 L 604 288 Z M620 288 L 632 252 L 648 250 L 660 288 Z" fill="#4C6F7F" opacity="0.78" />
+    <g class="ms-ripple" opacity="0.65">
+      <path d="M-40 312 Q 160 305, 360 312 T 760 312 T 1240 312" fill="none" stroke="#DCEEF2" stroke-width="2" stroke-dasharray="36 18" opacity="0.7" />
+      <path d="M-40 342 Q 160 335, 360 342 T 760 342 T 1240 342" fill="none" stroke="#DCEEF2" stroke-width="1.4" stroke-dasharray="18 28" opacity="0.56" />
+      <path d="M-40 374 Q 160 367, 360 374 T 760 374 T 1240 374" fill="none" stroke="#DCEEF2" stroke-width="1.4" stroke-dasharray="36 18" opacity="0.42" />
+      <path d="M-40 408 Q 160 401, 360 408 T 760 408 T 1240 408" fill="none" stroke="#DCEEF2" stroke-width="1.4" stroke-dasharray="18 28" opacity="0.28" />
+    </g>
+    <g class="ms-boat">
+      <path d="M-18 6 L 18 6 L 12 13 L -12 13 Z" fill="#2E3B42" />
+      <polygon points="0,4 0,-26 14,2" fill="#F4F1EA" />
+      <polygon points="-2,4 -2,-20 -13,2" fill="#E3DDD0" />
+    </g>
+    <path d="M845 450 L 892 315 L 950 288 L 1060 284 L 1140 302 L 1200 328 L 1200 450 Z" fill="#2A3942" />
+    <path d="M880 330 L 955 292 L 1055 290 L 1125 322 L 1070 450 L 860 450 Z" fill="#1E2A31" />
+    <g transform="translate(1055, 250)">
+      <rect x="0" y="10" width="54" height="30" fill="#DFDCD2" />
+      <polygon points="-6,10 27,-8 60,10" fill="#7D3E32" />
+      <rect x="12" y="18" width="12" height="12" fill="#365466" />
+      <rect x="32" y="18" width="10" height="12" fill="#365466" />
+    </g>
+    <g transform="translate(992, 290)">
+      <polygon points="-24,0 24,0 16,-152 -16,-152" fill="#F4F1EA" />
+      <polygon points="-21,-42 21,-42 19,-74 -19,-74" fill="#B54434" />
+      <polygon points="-18,-108 18,-108 16,-136 -16,-136" fill="#B54434" />
+      <rect x="-22" y="-158" width="44" height="6" rx="1" fill="#18222B" />
+      <rect x="-13" y="-182" width="26" height="24" fill="#B9DCE8" />
+      <path d="M-16 -182 Q 0 -198, 16 -182 Z" fill="#18222B" />
+      <line x1="0" y1="-194" x2="0" y2="-208" stroke="#18222B" stroke-width="2.5" />
+    </g>
+    <g class="ms-sway" stroke="#587854" stroke-width="2.2" fill="none">
+      <path d="M912 302 Q 904 276, 922 264" />
+      <path d="M922 302 Q 914 276, 910 264" />
+      <path d="M932 302 Q 924 276, 942 264" />
+      <path d="M942 302 Q 934 276, 930 264" />
+      <path d="M1118 302 Q 1110 276, 1128 264" />
+      <path d="M1128 302 Q 1120 276, 1116 264" />
+      <path d="M1138 302 Q 1130 276, 1148 264" />
+    </g>
+    <g class="ms-birds" stroke="#1C2F3B" stroke-width="2.2" fill="none" stroke-linecap="round">
+      <path d="M815 110 Q 825 100, 835 108 Q 845 100, 855 110" />
+      <path d="M868 134 Q 876 126, 884 132 Q 892 126, 900 134" />
+    </g>
+  </g>
+
+  <!-- LAYER 2: SORE -->
+  <g id="ms-sore" class="ms-time-layer" opacity="0" style="pointer-events: none;">
+    <rect width="1200" height="290" fill="url(#ms-sky-sore)" />
+    <circle cx="660" cy="215" r="76" fill="#F8A156" opacity="0.22" />
+    <circle cx="660" cy="215" r="42" fill="#FFD17E" />
+    <g class="ms-clouds" opacity="0.45" fill="#F5B278">
+      <path d="M520 155 Q 560 135, 608 150 Q 640 132, 678 155 Z" />
+    </g>
+    <rect y="286" width="1200" height="164" fill="url(#ms-sea-sore)" />
+    <path d="M540 288 L 560 228 L 586 226 L 604 288 Z M620 288 L 632 252 L 648 250 L 660 288 Z" fill="#402B3A" opacity="0.78" />
+    <g class="ms-ripple" opacity="0.65">
+      <path d="M-40 312 Q 160 305, 360 312 T 760 312 T 1240 312" fill="none" stroke="#F5B882" stroke-width="2" stroke-dasharray="36 18" opacity="0.7" />
+      <path d="M-40 342 Q 160 335, 360 342 T 760 342 T 1240 342" fill="none" stroke="#F5B882" stroke-width="1.4" stroke-dasharray="18 28" opacity="0.56" />
+      <path d="M-40 374 Q 160 367, 360 374 T 760 374 T 1240 374" fill="none" stroke="#F5B882" stroke-width="1.4" stroke-dasharray="36 18" opacity="0.42" />
+      <path d="M-40 408 Q 160 401, 360 408 T 760 408 T 1240 408" fill="none" stroke="#F5B882" stroke-width="1.4" stroke-dasharray="18 28" opacity="0.28" />
+    </g>
+    <g class="ms-boat">
+      <path d="M-18 6 L 18 6 L 12 13 L -12 13 Z" fill="#2E3B42" />
+      <polygon points="0,4 0,-26 14,2" fill="#F4F1EA" />
+      <polygon points="-2,4 -2,-20 -13,2" fill="#E3DDD0" />
+    </g>
+    <g class="ms-beam">
+      <polygon points="992,118 460,64 460,174" fill="url(#ms-lh-beam)" opacity="0.48" />
+    </g>
+    <path d="M845 450 L 892 315 L 950 288 L 1060 284 L 1140 302 L 1200 328 L 1200 450 Z" fill="#291D21" />
+    <path d="M880 330 L 955 292 L 1055 290 L 1125 322 L 1070 450 L 860 450 Z" fill="#1D1418" />
+    <g transform="translate(1055, 250)">
+      <rect x="0" y="10" width="54" height="30" fill="#DFDCD2" />
+      <polygon points="-6,10 27,-8 60,10" fill="#7D3E32" />
+      <rect x="12" y="18" width="12" height="12" fill="#FFD478" />
+      <rect x="32" y="18" width="10" height="12" fill="#FFD478" />
+    </g>
+    <g transform="translate(992, 290)">
+      <polygon points="-24,0 24,0 16,-152 -16,-152" fill="#F4F1EA" />
+      <polygon points="-21,-42 21,-42 19,-74 -19,-74" fill="#B54434" />
+      <polygon points="-18,-108 18,-108 16,-136 -16,-136" fill="#B54434" />
+      <rect x="-22" y="-158" width="44" height="6" rx="1" fill="#18222B" />
+      <rect x="-13" y="-182" width="26" height="24" fill="#FFE48A" class="ms-pulse" />
+      <path d="M-16 -182 Q 0 -198, 16 -182 Z" fill="#18222B" />
+      <line x1="0" y1="-194" x2="0" y2="-208" stroke="#18222B" stroke-width="2.5" />
+    </g>
+    <g class="ms-sway" stroke="#5E4B35" stroke-width="2.2" fill="none">
+      <path d="M912 302 Q 904 276, 922 264" />
+      <path d="M922 302 Q 914 276, 910 264" />
+      <path d="M932 302 Q 924 276, 942 264" />
+      <path d="M942 302 Q 934 276, 930 264" />
+      <path d="M1118 302 Q 1110 276, 1128 264" />
+      <path d="M1128 302 Q 1120 276, 1116 264" />
+      <path d="M1138 302 Q 1130 276, 1148 264" />
+    </g>
+    <g class="ms-birds" stroke="#26161B" stroke-width="2.4" fill="none" stroke-linecap="round">
+      <path d="M770 140 Q 788 124, 804 138 Q 820 124, 838 140" />
+      <path d="M848 164 Q 858 154, 868 162 Q 878 154, 888 164" />
+    </g>
+  </g>
+
+  <!-- LAYER 3: MALAM -->
+  <g id="ms-malam" class="ms-time-layer" opacity="0" style="pointer-events: none;">
+    <rect width="1200" height="290" fill="url(#ms-sky-malam)" />
+    <g>
+      <circle cx="530" cy="38" r="1.5" fill="#F2F7FA" class="ms-star" />
+      <circle cx="610" cy="62" r="1.5" fill="#F2F7FA" class="ms-star" style="animation-delay: 0.55s" />
+      <circle cx="695" cy="28" r="1.5" fill="#F2F7FA" class="ms-star" style="animation-delay: 1.1s" />
+      <circle cx="780" cy="54" r="1.5" fill="#F2F7FA" class="ms-star" style="animation-delay: 1.65s" />
+      <circle cx="865" cy="32" r="1.5" fill="#F2F7FA" class="ms-star" style="animation-delay: 2.2s" />
+      <circle cx="1090" cy="44" r="1.5" fill="#F2F7FA" class="ms-star" style="animation-delay: 2.75s" />
+      <circle cx="1150" cy="72" r="1.5" fill="#F2F7FA" class="ms-star" style="animation-delay: 3.3s" />
+      <path d="M625 46 A 18 18 0 1 0 647 70 A 14 14 0 1 1 625 46 Z" fill="#EDF4F8" />
+    </g>
+    <rect y="286" width="1200" height="164" fill="url(#ms-sea-malam)" />
+    <path d="M540 288 L 560 228 L 586 226 L 604 288 Z M620 288 L 632 252 L 648 250 L 660 288 Z" fill="#0E1C28" opacity="0.78" />
+    <g class="ms-ripple" opacity="0.65">
+      <path d="M-40 312 Q 160 305, 360 312 T 760 312 T 1240 312" fill="none" stroke="#6FE0E8" stroke-width="2" stroke-dasharray="36 18" opacity="0.7" />
+      <path d="M-40 342 Q 160 335, 360 342 T 760 342 T 1240 342" fill="none" stroke="#6FE0E8" stroke-width="1.4" stroke-dasharray="18 28" opacity="0.56" />
+      <path d="M-40 374 Q 160 367, 360 374 T 760 374 T 1240 374" fill="none" stroke="#6FE0E8" stroke-width="1.4" stroke-dasharray="36 18" opacity="0.42" />
+      <path d="M-40 408 Q 160 401, 360 408 T 760 408 T 1240 408" fill="none" stroke="#6FE0E8" stroke-width="1.4" stroke-dasharray="18 28" opacity="0.28" />
+    </g>
+    <g class="ms-boat">
+      <path d="M-18 6 L 18 6 L 12 13 L -12 13 Z" fill="#132433" />
+      <polygon points="0,4 0,-26 14,2" fill="#466173" />
+      <polygon points="-2,4 -2,-20 -13,2" fill="#364F5E" />
+    </g>
+    <g class="ms-beam">
+      <polygon points="992,118 420,42 420,196" fill="url(#ms-lh-beam)" />
+      <polygon points="992,118 1220,70 1220,165" fill="url(#ms-lh-beam)" opacity="0.45" />
+    </g>
+    <path d="M845 450 L 892 315 L 950 288 L 1060 284 L 1140 302 L 1200 328 L 1200 450 Z" fill="#0B131A" />
+    <path d="M880 330 L 955 292 L 1055 290 L 1125 322 L 1070 450 L 860 450 Z" fill="#070D12" />
+    <g transform="translate(1055, 250)">
+      <rect x="0" y="10" width="54" height="30" fill="#152029" />
+      <polygon points="-6,10 27,-8 60,10" fill="#101820" />
+      <rect x="12" y="18" width="12" height="12" fill="#FFD478" class="ms-pulse" />
+      <rect x="32" y="18" width="10" height="12" fill="#FFD478" class="ms-pulse" />
+    </g>
+    <g transform="translate(992, 290)">
+      <polygon points="-24,0 24,0 16,-152 -16,-152" fill="#95A2AD" />
+      <polygon points="-21,-42 21,-42 19,-74 -19,-74" fill="#632828" />
+      <polygon points="-18,-108 18,-108 16,-136 -16,-136" fill="#632828" />
+      <rect x="-22" y="-158" width="44" height="6" rx="1" fill="#18222B" />
+      <rect x="-13" y="-182" width="26" height="24" fill="#FFE48A" class="ms-pulse" />
+      <path d="M-16 -182 Q 0 -198, 16 -182 Z" fill="#18222B" />
+      <line x1="0" y1="-194" x2="0" y2="-208" stroke="#18222B" stroke-width="2.5" />
+    </g>
+    <g class="ms-sway" stroke="#1E332B" stroke-width="2.2" fill="none">
+      <path d="M912 302 Q 904 276, 922 264" />
+      <path d="M922 302 Q 914 276, 910 264" />
+      <path d="M932 302 Q 924 276, 942 264" />
+      <path d="M942 302 Q 934 276, 930 264" />
+      <path d="M1118 302 Q 1110 276, 1128 264" />
+      <path d="M1128 302 Q 1120 276, 1116 264" />
+      <path d="M1138 302 Q 1130 276, 1148 264" />
+    </g>
+    <g>
+      <circle cx="560" cy="326" r="2.2" fill="#6FE8EE" class="ms-firefly" />
+      <circle cx="640" cy="355" r="2.2" fill="#6FE8EE" class="ms-firefly" style="animation-delay: 0.7s" />
+      <circle cx="715" cy="342" r="2.2" fill="#6FE8EE" class="ms-firefly" style="animation-delay: 1.4s" />
+      <circle cx="805" cy="386" r="2.2" fill="#6FE8EE" class="ms-firefly" style="animation-delay: 2.1s" />
+    </g>
+  </g>
+
+  <!-- Interactive Time-of-Day Switcher Inside SVG -->
+  <g id="ms-switcher" transform="translate(24, 20)">
+    <rect x="0" y="0" width="214" height="34" rx="8" fill="#0B131A" fill-opacity="0.72" stroke="#FFFFFF" stroke-opacity="0.22" />
+    <g class="ms-btn" onclick="msSetTime('siang')">
+      <rect id="ms-btn-siang" x="4" y="4" width="64" height="26" rx="5" fill="#F6F7F4" />
+      <text id="ms-txt-siang" x="36" y="21" text-anchor="middle" fill="#121614">Siang</text>
+    </g>
+    <g class="ms-btn" onclick="msSetTime('sore')">
+      <rect id="ms-btn-sore" x="75" y="4" width="64" height="26" rx="5" fill="transparent" />
+      <text id="ms-txt-sore" x="107" y="21" text-anchor="middle" fill="#E6EEF2">Sore</text>
+    </g>
+    <g class="ms-btn" onclick="msSetTime('malam')">
+      <rect id="ms-btn-malam" x="146" y="4" width="64" height="26" rx="5" fill="transparent" />
+      <text id="ms-txt-malam" x="178" y="21" text-anchor="middle" fill="#E6EEF2">Malam</text>
+    </g>
+  </g>
+
+  <script><![CDATA[
+    function msSetTime(mode) {
+      ['siang', 'sore', 'malam'].forEach(function(id) {
+        var layer = document.getElementById('ms-' + id);
+        var btn = document.getElementById('ms-btn-' + id);
+        var txt = document.getElementById('ms-txt-' + id);
+        var active = id === mode;
+        layer.setAttribute('opacity', active ? '1' : '0');
+        btn.setAttribute('fill', active ? '#F6F7F4' : 'transparent');
+        txt.setAttribute('fill', active ? '#121614' : '#E6EEF2');
+      });
+    }
+  ]]></script>
+</svg>

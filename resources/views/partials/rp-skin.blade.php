@@ -74,4 +74,26 @@
         color: var(--rp-ink) !important;
         border-color: var(--rp-line) !important;
     }
+
+    /* Foto profil navbar / avatar bulat selalu melingkar sempurna */
+    .rp-av {
+        width: 32px !important;
+        height: 32px !important;
+        min-width: 32px !important;
+        min-height: 32px !important;
+        max-width: 32px !important;
+        max-height: 32px !important;
+        flex: none !important;
+        border-radius: 9999px !important;
+        -webkit-border-radius: 9999px !important;
+        object-fit: cover !important;
+        border: 2px solid rgba(169, 214, 161, .55) !important;
+        display: grid !important;
+        place-items: center !important;
+        background: #2D5A27 !important;
+        color: #fff !important;
+        font: 700 13px 'Fraunces', Georgia, serif !important;
+        overflow: hidden !important;
+        box-sizing: border-box !important;
+    }
 </style>

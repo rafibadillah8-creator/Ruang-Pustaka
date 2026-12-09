@@ -10,6 +10,7 @@ use App\Models\Voucher;
 use App\Models\Transaction;
 use App\Models\PaymentOrder;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 use App\Services\MidtransGateway;
 use App\Services\PaymentOrderFulfillment;
 
@@ -22,6 +23,20 @@ class PaymentController extends Controller
 
         $user = Auth::user();
         $book = Book::findOrFail($id);
+
+        // Voucher 100%: harga akhir Rp 0 -> Midtrans menolak nominal 0, jadi jangan dipanggil.
+        // Front-end akan menampilkan popup konfirmasi lalu memanggil claimWithVoucher().
+        $vCode = $request->input('voucher_code') ?: session('active_voucher_code');
+        $vObj = $vCode ? Voucher::where('code', strtoupper($vCode))->first() : null;
+        if ($vObj && $vObj->isValid() && $vObj->appliesTo($book)
+            && (int) $vObj->calculateDiscount($book->price) <= 0) {
+            return response()->json([
+                'success' => true,
+                'free' => true,
+                'snap_token' => null,
+                'voucher_code' => $vObj->code,
+            ]);
+        }
 
         try {
             app(MidtransGateway::class)->configure();
@@ -59,7 +74,7 @@ class PaymentController extends Controller
         if ($voucherCode) {
             $voucher = Voucher::where('code', strtoupper($voucherCode))->first();
         }
-        $voucherUsable = $voucher && $voucher->isValid() && $voucher->appliesTo($book);
+        $voucherUsable = $voucher && $voucher->isValid() && $voucher->canBeUsedByUser($user->id) && $voucher->appliesTo($book);
         $bookPrice = (int) ($voucherUsable
             ? $voucher->calculateDiscount($book->price)
             : $book->price);
@@ -167,6 +182,67 @@ class PaymentController extends Controller
                 'message' => 'Pembayaran sedang tidak tersedia. Silakan coba lagi.',
             ], 200);
         }
+    }
+
+    /**
+     * Klaim buku dengan voucher yang membuat harga akhir Rp 0 (tanpa Midtrans).
+     * Semua dicek ulang di server; angka dari browser tidak dipercaya.
+     */
+    public function claimWithVoucher(Request $request, $id)
+    {
+        $user = Auth::user();
+        $book = Book::findOrFail($id);
+
+        $code = $request->input('voucher_code') ?: session('active_voucher_code');
+        $voucher = $code ? Voucher::where('code', strtoupper($code))->first() : null;
+
+        if (!$voucher || !$voucher->isValid() || !$voucher->canBeUsedByUser($user->id) || !$voucher->appliesTo($book)
+            || (int) $voucher->calculateDiscount($book->price) > 0) {
+            $msg = ($voucher && !$voucher->canBeUsedByUser($user->id))
+                ? "Voucher ini hanya bisa dipakai {$voucher->per_user_limit} kali per akun, dan kamu sudah memakainya."
+                : 'Voucher tidak valid atau tidak membuat buku ini gratis.';
+            return response()->json([
+                'success' => false,
+                'message' => $msg,
+            ], 422);
+        }
+
+        $owned = Transaction::where('user_id', $user->id)->where('book_id', $book->id)->exists()
+            || PaymentOrder::where('user_id', $user->id)->where('book_id', $book->id)->where('status', 'paid')->exists();
+
+        if (!$owned) {
+            DB::transaction(function () use ($user, $book, $voucher) {
+                PaymentOrder::create([
+                    'order_id'     => 'VCH-' . $book->id . '-' . now()->format('YmdHisv') . '-' . random_int(100000, 999999),
+                    'user_id'      => $user->id,
+                    'book_id'      => $book->id,
+                    'price'        => 0,
+                    'voucher_code' => $voucher->code,
+                    'status'       => 'paid',
+                ]);
+
+                // Sama seperti PaymentOrderFulfillment::markPaid(): catat Transaction (muncul di
+                // halaman Transaksi admin) dan tambah used_count hanya sekali.
+                $trx = Transaction::firstOrCreate(
+                    ['user_id' => $user->id, 'book_id' => $book->id],
+                    ['title' => trim($book->title), 'author' => $book->author, 'price' => 0]
+                );
+                if ($trx->wasRecentlyCreated) {
+                    $voucher->increment('used_count');
+                }
+            });
+        }
+
+        // Rapikan order pending lama & sisa sesi
+        PaymentOrder::where('user_id', $user->id)->where('book_id', $book->id)
+            ->where('status', 'pending')->update(['status' => 'cancelled']);
+        session()->forget(['active_voucher_code', 'midtrans_pending_' . $book->id]);
+
+        return response()->json([
+            'success'  => true,
+            'redirect' => route('books.show', $book->url_key ?? $book->id),
+            'message'  => 'Buku berhasil ditambahkan ke Daftar Buku Saya.',
+        ]);
     }
 
     /**

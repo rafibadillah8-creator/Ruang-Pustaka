@@ -17,9 +17,34 @@ use Midtrans\Snap;
 
 class BookController extends Controller
 {
+    public function filterByPublisher(Request $request)
+    {
+        $data = $request->validate([
+            'publisher' => ['required', 'string', 'max:255'],
+        ]);
+
+        session(['catalog_publisher' => trim($data['publisher'])]);
+
+        return redirect()->route('books.index');
+    }
+
     public function index(Request $request)
     {
+        if ($request->boolean('reset')) {
+            session()->forget('catalog_publisher');
+            return redirect()->route('books.index');
+        }
+
         $query = Book::with('categories');
+
+        // 0. Filter Berdasarkan Penerbit (disimpan di session agar URL tetap bersih tanpa ID/slug)
+        $selectedPublisher = $request->filled('publisher')
+            ? trim((string) $request->input('publisher'))
+            : session('catalog_publisher');
+
+        if (!empty($selectedPublisher)) {
+            $query->where('publisher', $selectedPublisher);
+        }
 
         // 1. Pencarian (Judul atau Penulis)
         $search = $request->input('search', $request->input('q'));
@@ -30,16 +55,22 @@ class BookController extends Controller
             });
         }
 
-        // 2. Filter Berdasarkan Kategori
-        if ($request->filled('category_id')) {
-            $query->whereHas('categories', function($q) use ($request) {
-                $q->where('categories.id', $request->category_id);
-            });
-        } elseif ($request->filled('category')) {
-            $category = $request->category;
-            $query->whereHas('categories', function($q) use ($category) {
-                $q->where('name', 'like', "%{$category}%");
-            });
+        // 2. Filter Berdasarkan Kategori (bisa slug atau ID, prioritaskan slug 'category')
+        $catParam = $request->input('category', $request->input('category_id'));
+        $selectedCategory = null;
+
+        if (!empty($catParam)) {
+            $selectedCategory = Category::findByKey((string) $catParam);
+            if ($selectedCategory) {
+                $query->whereHas('categories', function($q) use ($selectedCategory) {
+                    $q->where('categories.id', $selectedCategory->id);
+                });
+            } else {
+                // Fallback pencarian nama jika bukan slug/ID
+                $query->whereHas('categories', function($q) use ($catParam) {
+                    $q->where('categories.name', 'like', "%{$catParam}%");
+                });
+            }
         }
 
         // 3. Pengurutan Data
@@ -95,7 +126,7 @@ class BookController extends Controller
         // ID buku yang sudah dimiliki user (dibeli atau diklaim gratis), untuk lencana & tombol "Baca" di katalog
         $ownedIds = $this->ownedBookIds();
 
-        return view($viewName, compact('books', 'categories', 'activeVoucher', 'ownedIds'));
+        return view($viewName, compact('books', 'categories', 'activeVoucher', 'ownedIds', 'selectedCategory', 'selectedPublisher'));
     }
 
     /**
@@ -189,7 +220,7 @@ class BookController extends Controller
             'category_ids.*' => 'exists:categories,id',
             'cover_image'    => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'cover_url'      => 'nullable|url|max:255',
-            'file_pdf'       => 'nullable|file|mimes:pdf|max:10240',
+            'file_pdf'       => 'nullable|file|mimes:pdf|max:30720',
             'pdf_url'        => 'nullable|url|max:255',
         ]);
 
@@ -247,6 +278,31 @@ class BookController extends Controller
     {
         $book = Book::with('categories')->findOrFail($id);
 
+        // Hitung jumlah dilihat secara akurat (1x per sesi per buku agar refresh tidak menggandakan)
+        $viewedBooks = $request->session()->get('viewed_books', []);
+        if (!in_array($book->id, $viewedBooks, true)) {
+            $book->increment('views_count');
+            $viewedBooks[] = $book->id;
+            $request->session()->put('viewed_books', $viewedBooks);
+        }
+
+        // Ambil ukuran file PDF tanpa memuat seluruh BLOB ke memori (cek BookFile DB, lalu fallback ke storage public)
+        $fileSizeBytes = BookFile::where('book_id', $book->id)
+            ->where('type', 'pdf')
+            ->selectRaw('OCTET_LENGTH(data) as size_bytes')
+            ->value('size_bytes');
+        if ($fileSizeBytes === null && $book->file_path && $book->file_path !== 'db' && Storage::disk('public')->exists($book->file_path)) {
+            $fileSizeBytes = Storage::disk('public')->size($book->file_path);
+        }
+        $hasPdf = $fileSizeBytes !== null && (int) $fileSizeBytes > 0;
+        if (!$hasPdf) {
+            $fileSizeLabel = 'PDF';
+        } elseif ($fileSizeBytes >= 1048576) {
+            $fileSizeLabel = round($fileSizeBytes / 1048576, 1) . ' MB';
+        } else {
+            $fileSizeLabel = max(1, round($fileSizeBytes / 1024)) . ' KB';
+        }
+
         $isAdmin = auth()->check() && auth()->user()->isAdmin();
 
         $isPurchased = false;
@@ -285,7 +341,13 @@ class BookController extends Controller
             $viewName = 'admin.books.show';
         }
 
-        return view($viewName, compact('book', 'id', 'isPurchased', 'pendingPaymentOrderId', 'activeVoucher'));
+        // Buku rekomendasi ("Buku yang Mungkin Kamu Suka"): 12 buku per halaman dengan pagination
+        $recommendedBooks = Book::where('id', '!=', $book->id)
+            ->latest()
+            ->paginate(12, ['*'], 'rec_page')
+            ->withQueryString();
+
+        return view($viewName, compact('book', 'id', 'isPurchased', 'pendingPaymentOrderId', 'activeVoucher', 'fileSizeLabel', 'hasPdf', 'recommendedBooks'));
     }
 
     public function edit($id)
@@ -324,7 +386,7 @@ class BookController extends Controller
             'category_ids.*' => 'exists:categories,id',
             'cover_image'    => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'cover_url'      => 'nullable|url|max:255',
-            'file_pdf'       => 'nullable|file|mimes:pdf|max:10240',
+            'file_pdf'       => 'nullable|file|mimes:pdf|max:30720',
             'pdf_url'        => 'nullable|url|max:255',
         ]);
 
@@ -420,6 +482,33 @@ class BookController extends Controller
             'Content-Type'        => 'application/pdf',
             'Content-Disposition' => 'inline; filename="' . ($file->original_name ?: 'book.pdf') . '"',
         ]);
+    }
+
+    /**
+     * Sajikan PDF untuk pratinjau 1-4 halaman sebelum membeli.
+     */
+    public function previewPdf($id)
+    {
+        $book = Book::findOrFail($id);
+        $file = BookFile::where('book_id', $book->id)->where('type', 'pdf')->first();
+
+        if ($file) {
+            return response($file->data, 200, [
+                'Content-Type'        => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="preview-' . ($file->original_name ?: 'book.pdf') . '"',
+                'Cache-Control'       => 'private, max-age=300',
+            ]);
+        }
+
+        if ($book->file_path && $book->file_path !== 'db' && Storage::disk('public')->exists($book->file_path)) {
+            return response()->file(Storage::disk('public')->path($book->file_path), [
+                'Content-Type'        => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="preview-book.pdf"',
+                'Cache-Control'       => 'private, max-age=300',
+            ]);
+        }
+
+        abort(404);
     }
 
     /**
@@ -536,7 +625,7 @@ class BookController extends Controller
         if (!empty($voucherCode)) {
             $usedVoucher = Voucher::where('code', strtoupper($voucherCode))->first();
 
-            if ($usedVoucher && $usedVoucher->isValid()) {
+            if ($usedVoucher && $usedVoucher->isValid() && $usedVoucher->canBeUsedByUser($userId)) {
                 $paidPrice = $usedVoucher->calculateDiscount($book->price);
             }
         }
@@ -766,11 +855,15 @@ class BookController extends Controller
             ]);
 
             if (preg_match("/transaction (doesn't|does not) exist/i", $e->getMessage())) {
+                // User menutup popup Snap sebelum memilih metode pembayaran; batalkan order pending agar tombol kembali ke "Beli & Bayar Sekarang".
+                $order->update(['status' => 'cancelled']);
+
                 return response()->json([
                     'success' => false,
-                    'pending' => true,
+                    'pending' => false,
+                    'cancelled' => true,
                     'status_unavailable' => false,
-                    'message' => 'Transaksi belum muncul di Status API Midtrans. Selesaikan pembayaran pada popup Midtrans; status akan diperiksa ulang. Jangan bayar lagi.'
+                    'message' => 'Pembayaran dibatalkan atau belum dipilih. Silakan klik Beli & Bayar Sekarang untuk mencoba lagi.'
                 ]);
             }
 
@@ -818,4 +911,4 @@ class BookController extends Controller
             'message' => 'Pembayaran terkonfirmasi. Akses baca telah dibuka.'
         ]);
     }
-}
+} 

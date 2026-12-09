@@ -90,6 +90,7 @@
                         </svg>
                         Profil
                     </a>
+                    @if (!Auth::user()->isAdmin())
                     <a role="menuitem" href="{{ route('books.myBooks') }}"
                         class="flex items-center gap-3 px-4 py-2.5 text-xs font-medium text-wine-100 hover:text-gold-400 hover:bg-wine-800/60 transition-colors">
                         <svg class="w-4 h-4 shrink-0 text-gold-400/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -106,6 +107,7 @@
                         </svg>
                         Wishlist
                     </a>
+                    @endif
                     <hr class="border-wine-800/80 my-1.5">
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
@@ -295,7 +297,27 @@
         .bk-star-btn.bk-on{color:#E8A317}
         .bk-send{height:44px;padding:0 22px;border:0;border-radius:12px;background:#2D5A27;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
         .bk-send:hover{background:#234A1F}
+        .bk-send:disabled{opacity:.7;cursor:wait}
         html[data-theme="dark"] .bk-send{background:#8FC987;color:#0B1510}
+        .bk-review-loading{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,20,.68);backdrop-filter:blur(3px)}
+        .bk-review-loading-card{display:flex;align-items:center;gap:14px;width:100%;max-width:380px;padding:22px;border:1px solid var(--rp-line);border-radius:18px;background:var(--rp-surface);color:var(--rp-ink);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+
+        /* ===== Fitur tambahan pada .bk-hero (statistik, bagikan, pratinjau) ===== */
+        .bk-stats-glass{display:inline-flex;flex-wrap:wrap;align-items:center;gap:14px;padding:10px 16px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(169,214,161,.22);font-size:13px;color:#E6EEEA;align-self:flex-start}
+        .bk-stats-glass-item{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+        .bk-stats-glass-sep{width:1px;height:14px;background:rgba(169,214,161,.28)}
+        .bk-share-btn{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#F3F1E6;font-size:12px;font-weight:600;cursor:pointer;transition:background .15s}
+        .bk-share-btn:hover{background:rgba(255,255,255,.18)}
+        .bk-pub-btn{background:none;border:0;padding:0;color:#F2B84B;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+        .bk-pub-btn:hover{color:#FDE68A}
+        .bk-preview-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 18px;border-radius:14px;border:1px solid rgba(169,214,161,.38);background:rgba(255,255,255,.1);color:#FBF8EE;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s}
+        .bk-preview-btn:hover{background:rgba(255,255,255,.18);border-color:#A9D6A1}
+        .rp-pv-overlay{position:fixed;inset:0;z-index:120;background:rgba(15,23,20,.78);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px}
+        .rp-pv-box{width:100%;max-width:860px;max-height:92vh;display:flex;flex-direction:column;background:var(--rp-surface);color:var(--rp-ink);border:1px solid var(--rp-line);border-radius:20px;overflow:hidden;box-shadow:0 25px 50px -12px rgba(0,0,0,.5)}
+        .rp-pv-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid var(--rp-line);background:var(--rp-surface)}
+        .rp-pv-body{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;align-items:center;gap:14px;background:var(--rp-bg)}
+        .rp-pv-canvas{max-width:100%;height:auto;border-radius:10px;box-shadow:0 10px 25px -10px rgba(0,0,0,.25);background:#fff}
+        .rp-pv-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-top:1px solid var(--rp-line);background:var(--rp-surface)}
     </style>
 @endpush
 
@@ -364,7 +386,48 @@
             @endphp
 
             <!-- ===== HERO: sampul + info + aksi beli ===== -->
-            <section class="bk-hero">
+            <section class="bk-hero" x-data="{
+                shareCopied: false,
+                shareError: false,
+                async copyBookLink() {
+                    let copied = false;
+
+                    try {
+                        if (navigator.clipboard && window.isSecureContext) {
+                            try {
+                                await navigator.clipboard.writeText(window.location.href);
+                                copied = true;
+                            } catch (error) {
+                                copied = false;
+                            }
+                        }
+
+                        if (!copied) {
+                            const textarea = document.createElement('textarea');
+                            textarea.value = window.location.href;
+                            textarea.setAttribute('readonly', '');
+                            textarea.style.position = 'fixed';
+                            textarea.style.opacity = '0';
+                            document.body.appendChild(textarea);
+                            try {
+                                textarea.select();
+                                copied = document.execCommand('copy');
+                            } finally {
+                                textarea.remove();
+                            }
+                        }
+                    } catch (error) {
+                        copied = false;
+                    }
+
+                    this.shareCopied = copied;
+                    this.shareError = !copied;
+                    window.setTimeout(() => {
+                        this.shareCopied = false;
+                        this.shareError = false;
+                    }, 2000);
+                }
+            }">
                 <div class="bk-hero-in">
 
                     <!-- Sampul -->
@@ -400,22 +463,47 @@
                         <h1 class="bk-title">{{ $book->title }}</h1>
 
                         <p class="bk-by">
-                            oleh <strong>{{ $book->author }}</strong>@if($book->publisher)<span aria-hidden="true"> &middot; </span>{{ $book->publisher }}@endif
+                            oleh <strong>{{ $book->author }}</strong>@if($book->publisher)<span aria-hidden="true"> &middot; </span><form action="{{ route('books.filterPublisher') }}" method="POST" style="display:inline">@csrf<input type="hidden" name="publisher" value="{{ $book->publisher }}"><button type="submit" class="bk-pub-btn">{{ $book->publisher }}</button></form>@endif
                         </p>
 
-                        <a href="#ulasan" class="bk-rate" aria-label="Lihat ulasan pembaca">
-                            <span class="bk-stars" aria-hidden="true">
-                                @for($i = 1; $i <= 5; $i++)
-                                    <svg class="{{ $i <= round($avgRating) ? '' : 'off' }}" width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path d="{{ $starPath }}"/></svg>
-                                @endfor
+                        <div class="flex flex-wrap items-center gap-3">
+                            <a href="#ulasan" class="bk-rate" aria-label="Lihat ulasan pembaca">
+                                <span class="bk-stars" aria-hidden="true">
+                                    @for($i = 1; $i <= 5; $i++)
+                                        <svg class="{{ $i <= round($avgRating) ? '' : 'off' }}" width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path d="{{ $starPath }}"/></svg>
+                                    @endfor
+                                </span>
+                                @if($reviewCount)
+                                    <strong>{{ number_format($avgRating, 1, ',', '.') }}</strong>
+                                    <span>&middot; {{ $reviewCount }} ulasan</span>
+                                @else
+                                    <span>Belum ada ulasan</span>
+                                @endif
+                            </a>
+
+                            <button type="button" class="bk-share-btn" @click="copyBookLink()" :aria-live="shareError ? 'assertive' : 'polite'">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+                                <span x-text="shareCopied ? 'Tautan Disalin!' : (shareError ? 'Gagal menyalin' : 'Bagikan')">Bagikan</span>
+                            </button>
+                        </div>
+
+                        <!-- Bar statistik ringkas: ukuran file, format, jumlah dilihat -->
+                        <div class="bk-stats-glass">
+                            <span class="bk-stats-glass-item">
+                                <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
+                                {{ $fileSizeLabel ?? 'PDF' }}
                             </span>
-                            @if($reviewCount)
-                                <strong>{{ number_format($avgRating, 1, ',', '.') }}</strong>
-                                <span>&middot; {{ $reviewCount }} ulasan</span>
-                            @else
-                                <span>Belum ada ulasan</span>
-                            @endif
-                        </a>
+                            <span class="bk-stats-glass-sep" aria-hidden="true"></span>
+                            <span class="bk-stats-glass-item">
+                                <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                                ebook
+                            </span>
+                            <span class="bk-stats-glass-sep" aria-hidden="true"></span>
+                            <span class="bk-stats-glass-item">
+                                <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                {{ number_format($book->views_count ?? 0, 0, ',', '.') }} Dilihat
+                            </span>
+                        </div>
 
                         @if($descText !== '')
                         <div class="bk-desc" x-data="{ open: false }">
@@ -518,6 +606,13 @@
                                     @endauth
                                 @endif
 
+                                @if(!$isPurchased)
+                                    <button type="button" onclick="openBookPreview()" class="bk-preview-btn">
+                                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                        Preview Buku
+                                    </button>
+                                @endif
+
                                 @auth
                                     <!-- Wishlist: tombol ikon di samping CTA -->
                                     <form action="{{ route('wishlist.toggle', $book->id) }}" method="POST" style="display:flex;margin:0">
@@ -559,6 +654,7 @@
                                                         voucherApplied = true;
                                                         discountedPrice = data.final_price;
                                                         discountLabel = data.discount_label || '';
+                                                        window.rpVoucher = { code: voucherCode.trim().toUpperCase(), final: Number(data.final_price) };
                                                         document.getElementById('display-price').innerHTML = '<span class=\'bk-strike\'>Rp {{ number_format($book->price, 0, ',', '.') }}</span>Rp ' + new Intl.NumberFormat('id-ID').format(data.final_price);
                                                     } else {
                                                         rpAlert(data.message || 'Voucher tidak valid.', 'error');
@@ -641,7 +737,20 @@
 
                         @auth
                             @if($isPurchased)
-                            <form action="{{ route('reviews.store', $book->id) }}" method="POST" class="bk-card bk-form">
+                            <form action="{{ route('reviews.store', $book->id) }}" method="POST" class="bk-card bk-form"
+                                  x-data="{
+                                      reviewSubmitting: false,
+                                      showSlowLoading: false,
+                                      reviewLoadingTimer: null,
+                                      startReviewSubmit() {
+                                          if (this.reviewSubmitting) return;
+                                          this.reviewSubmitting = true;
+                                          this.reviewLoadingTimer = window.setTimeout(() => {
+                                              this.showSlowLoading = true;
+                                          }, 15000);
+                                      }
+                                  }"
+                                  @submit="if (reviewSubmitting) $event.preventDefault(); else startReviewSubmit()">
                                 @csrf
                                 <label for="bk-comment" class="bk-form-lab">{{ $myReview ? 'Ulasanmu (bisa kamu ubah)' : 'Tulis ulasanmu' }}</label>
                                 <textarea id="bk-comment" name="comment" rows="3" required placeholder="Ceritakan pengalamanmu membaca buku ini..." class="bk-ta">{{ old('comment', $myReview->comment ?? '') }}</textarea>
@@ -654,7 +763,18 @@
                                             </button>
                                         </template>
                                     </div>
-                                    <button type="submit" class="bk-send">{{ $myReview ? 'Perbarui Ulasan' : 'Kirim Ulasan' }}</button>
+                                    <button type="submit" class="bk-send" :disabled="reviewSubmitting" :aria-busy="reviewSubmitting.toString()">
+                                        <span x-text="reviewSubmitting ? 'Mengirim...' : '{{ $myReview ? 'Perbarui Ulasan' : 'Kirim Ulasan' }}'">{{ $myReview ? 'Perbarui Ulasan' : 'Kirim Ulasan' }}</span>
+                                    </button>
+                                </div>
+                                <div x-cloak x-show="showSlowLoading" x-transition class="bk-review-loading">
+                                    <div class="bk-review-loading-card" role="status" aria-live="polite" aria-atomic="true">
+                                        <svg class="animate-spin h-7 w-7 shrink-0 text-emerald-700" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                                        </svg>
+                                        <span>Ulasan sedang dikirim. Mohon tunggu dan jangan tutup halaman.</span>
+                                    </div>
                                 </div>
                             </form>
                             @endif
@@ -727,6 +847,54 @@
                 </div>
             </section>
 
+            @if(isset($recommendedBooks) && $recommendedBooks->isNotEmpty())
+            <!-- ===== BUKU YANG MUNGKIN KAMU SUKA (Kompak) ===== -->
+            <section class="mt-8 rounded-2xl border p-5 sm:p-6" style="background:var(--rp-surface);border-color:var(--rp-line)">
+                <div class="flex items-center justify-between gap-4 mb-4">
+                    <h2 class="font-serif text-lg font-extrabold" style="color:var(--rp-ink);margin:0">Buku yang Mungkin Kamu Suka</h2>
+                    <a href="{{ route('books.index') }}" class="text-xs font-bold shrink-0" style="color:var(--rp-link);text-decoration:none">Lihat Semua →</a>
+                </div>
+
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:20px">
+                    @foreach($recommendedBooks as $rec)
+                        <a href="{{ route('books.show', $rec->url_key) }}"
+                           class="group flex flex-col rounded-xl overflow-hidden border transition-transform duration-200 hover:-translate-y-0.5"
+                           style="background:var(--rp-bg);border-color:var(--rp-line);text-decoration:none">
+                            <div style="width:100%;height:220px;flex-shrink:0;overflow:hidden;background:var(--rp-surface2)">
+                                @if($rec->cover_image && $rec->cover_image !== 'default_cover.jpg')
+                                    <img src="{{ $rec->cover_url }}" alt="Sampul {{ $rec->title }}"
+                                         style="width:100%;height:100%;object-fit:cover;display:block" loading="lazy">
+                                @else
+                                    <div class="w-full h-full flex items-end p-2.5 text-white font-serif font-bold text-xs" style="background:linear-gradient(160deg,#3F5B4A,#223329)">
+                                        <span class="line-clamp-3">{{ $rec->title }}</span>
+                                    </div>
+                                @endif
+                            </div>
+                            <div class="p-2.5 flex-1 flex flex-col justify-between gap-1.5">
+                                <div>
+                                    <h3 class="text-xs font-bold line-clamp-2 leading-snug" style="color:var(--rp-ink);margin:0">{{ $rec->title }}</h3>
+                                    <p class="text-[11px] mt-0.5 truncate" style="color:var(--rp-soft);margin:2px 0 0">{{ $rec->author }}</p>
+                                </div>
+                                <div class="pt-1.5 flex items-center justify-between gap-1" style="border-top:1px solid var(--rp-line)">
+                                    @if($rec->price == 0)
+                                        <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">Gratis</span>
+                                    @else
+                                        <span class="text-[11px] font-extrabold" style="color:var(--rp-ink)">Rp {{ number_format($rec->price, 0, ',', '.') }}</span>
+                                    @endif
+                                </div>
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+
+                @if($recommendedBooks->hasPages())
+                    <div class="mt-6">
+                        {{ $recommendedBooks->links() }}
+                    </div>
+                @endif
+            </section>
+            @endif
+
 </div>
 
     @if(Auth::check() && (Auth::user()->isAdmin() || Auth::user()->role === 'admin' || Auth::user()->email === 'rafibadillah8@gmail.com'))
@@ -763,6 +931,30 @@
     <script src="{{ asset('js/book-payment.js') }}?v={{ filemtime(public_path('js/book-payment.js')) }}"></script>
     @endif
     @endauth
+    {{-- Voucher 100%: tahan klik tombol bayar, tampilkan popup konfirmasi, lalu klaim tanpa Midtrans --}}
+    @auth
+    @if(!$isPurchased && $book->price > 0)
+    <script>
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('#pay-button');
+        if (!btn || !window.rpVoucher || window.rpVoucher.final > 0) { return; }
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (btn.dataset.busy) { return; }
+        rpConfirm('Voucher ' + window.rpVoucher.code + ' membuat buku ini gratis. Tambahkan "{{ addslashes($book->title) }}" ke Daftar Buku Saya?', function () {
+            btn.dataset.busy = '1';
+            fetch('{{ route('payment.claimVoucher', $book->id) }}', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                body: JSON.stringify({ voucher_code: window.rpVoucher.code })
+            }).then(function (r) { return r.json(); }).then(function (d) {
+                if (d.success) { location.href = d.redirect; }
+                else { delete btn.dataset.busy; rpAlert(d.message || 'Voucher tidak dapat dipakai.', 'error'); }
+            }).catch(function () { delete btn.dataset.busy; rpAlert('Gagal memproses. Coba lagi.', 'error'); });
+        }, { title: 'Dapatkan buku gratis?' });
+    }, true);
+    </script>
+    @endif
+    @endauth
     {{-- [BARU] Tombol tema terang/gelap --}}
     <script>
         document.getElementById('rp-theme')?.addEventListener('click', function () {
@@ -771,5 +963,125 @@
             try { localStorage.setItem('rp-theme', n); } catch (e) {}
         });
     </script>
+    @if(!$isPurchased)
+    <!-- Modal Pratinjau E-Book (Halaman 1-4) -->
+    <div id="rp-preview-modal" class="rp-pv-overlay" style="display:none" role="dialog" aria-modal="true" aria-labelledby="rp-pv-title">
+        <div class="rp-pv-box">
+            <div class="rp-pv-head">
+                <div>
+                    <h3 id="rp-pv-title" class="font-serif" style="margin:0;font-size:17px;font-weight:700">Pratinjau: {{ $book->title }}</h3>
+                    <p id="rp-pv-sub" style="margin:2px 0 0;font-size:12px;color:var(--rp-soft)">Memuat halaman...</p>
+                </div>
+                <button type="button" onclick="closeBookPreview()" aria-label="Tutup pratinjau"
+                        style="width:36px;height:36px;border-radius:10px;border:1px solid var(--rp-line);background:transparent;color:var(--rp-ink);font-size:18px;cursor:pointer;display:grid;place-items:center">&times;</button>
+            </div>
+            <div class="rp-pv-body" id="rp-pv-body">
+                <div id="rp-pv-loading" style="padding:48px 16px;font-size:14px;color:var(--rp-soft)">Memuat pratinjau e-book...</div>
+                <canvas id="rp-pv-canvas" class="rp-pv-canvas" style="display:none"></canvas>
+                <div id="rp-pv-lock" style="display:none;width:100%;max-width:640px;padding:18px 20px;border-radius:14px;border:1px dashed var(--rp-link);background:var(--rp-surface);text-align:center;font-size:13px">
+                    <strong style="display:block;margin-bottom:4px;font-size:14px;color:var(--rp-ink)">Batas Pratinjau (4 Halaman Pertama)</strong>
+                    <p style="margin:0 0 12px;color:var(--rp-soft)">{{ $book->price == 0 ? 'Klaim buku ini secara gratis' : 'Beli e-book ini' }} untuk membaca seluruh halaman tanpa batas.</p>
+                    <button type="button" onclick="closeBookPreview(); document.querySelector('.bk-buy')?.scrollIntoView({ behavior: 'smooth', block: 'center' });"
+                            style="height:38px;padding:0 18px;border-radius:10px;border:0;background:#2D5A27;color:#fff;font-size:13px;font-weight:700;cursor:pointer">
+                        {{ $book->price == 0 ? 'Klaim E-Book Sekarang' : 'Beli E-Book Sekarang' }}
+                    </button>
+                </div>
+            </div>
+            <div class="rp-pv-foot">
+                <div style="display:flex;align-items:center;gap:8px">
+                    <button type="button" id="rp-pv-prev" onclick="changePreviewPage(-1)"
+                            style="height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--rp-line);background:var(--rp-bg);color:var(--rp-ink);font-size:13px;font-weight:600;cursor:pointer">← Sebelumnya</button>
+                    <span id="rp-pv-page" style="font-size:13px;font-weight:700;min-width:110px;text-align:center">Hal. 1 / 4</span>
+                    <button type="button" id="rp-pv-next" onclick="changePreviewPage(1)"
+                            style="height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--rp-line);background:var(--rp-bg);color:var(--rp-ink);font-size:13px;font-weight:600;cursor:pointer">Berikutnya →</button>
+                </div>
+                <button type="button" onclick="closeBookPreview()"
+                        style="height:36px;padding:0 16px;border-radius:10px;border:0;background:#2D5A27;color:#fff;font-size:13px;font-weight:700;cursor:pointer">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        (function () {
+            var pdfDoc = null;
+            var currentPage = 1;
+            var maxPreviewPages = 4;
+            var rendering = false;
+            var previewUrl = @json(route('books.previewPdf', $book->id));
+
+            window.openBookPreview = function () {
+                var modal = document.getElementById('rp-preview-modal');
+                if (!modal) return;
+                modal.style.display = 'flex';
+                document.body.style.overflow = 'hidden';
+
+                if (pdfDoc) {
+                    renderPreviewPage(currentPage);
+                    return;
+                }
+
+                if (typeof pdfjsLib === 'undefined') {
+                    document.getElementById('rp-pv-loading').textContent = 'Gagal memuat penampil PDF.';
+                    return;
+                }
+
+                pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                pdfjsLib.getDocument(previewUrl).promise.then(function (doc) {
+                    pdfDoc = doc;
+                    maxPreviewPages = Math.min(4, doc.numPages);
+                    document.getElementById('rp-pv-sub').textContent = 'Menampilkan halaman 1–' + maxPreviewPages + ' dari total ' + doc.numPages + ' halaman';
+                    renderPreviewPage(1);
+                }).catch(function () {
+                    document.getElementById('rp-pv-loading').textContent = 'Pratinjau tidak tersedia untuk buku ini.';
+                });
+            };
+
+            window.closeBookPreview = function () {
+                var modal = document.getElementById('rp-preview-modal');
+                if (modal) modal.style.display = 'none';
+                document.body.style.overflow = '';
+            };
+
+            window.changePreviewPage = function (delta) {
+                if (!pdfDoc || rendering) return;
+                var next = currentPage + delta;
+                if (next < 1 || next > maxPreviewPages) return;
+                renderPreviewPage(next);
+            };
+
+            function renderPreviewPage(num) {
+                rendering = true;
+                currentPage = num;
+                var canvas = document.getElementById('rp-pv-canvas');
+                var loading = document.getElementById('rp-pv-loading');
+                var lock = document.getElementById('rp-pv-lock');
+                var ctx = canvas.getContext('2d');
+
+                document.getElementById('rp-pv-page').textContent = 'Hal. ' + num + ' / ' + maxPreviewPages;
+                document.getElementById('rp-pv-prev').disabled = (num <= 1);
+                document.getElementById('rp-pv-next').disabled = (num >= maxPreviewPages);
+                lock.style.display = (num >= maxPreviewPages) ? 'block' : 'none';
+
+                pdfDoc.getPage(num).then(function (page) {
+                    var viewport = page.getViewport({ scale: 1.35 });
+                    canvas.height = viewport.height;
+                    canvas.width = viewport.width;
+                    return page.render({ canvasContext: ctx, viewport: viewport }).promise;
+                }).then(function () {
+                    loading.style.display = 'none';
+                    canvas.style.display = 'block';
+                    rendering = false;
+                }).catch(function () {
+                    rendering = false;
+                });
+            }
+
+            document.getElementById('rp-preview-modal')?.addEventListener('click', function (e) {
+                if (e.target === this) closeBookPreview();
+            });
+        })();
+    </script>
+    @endif
     @include('partials.rp-modal')
 @endpush

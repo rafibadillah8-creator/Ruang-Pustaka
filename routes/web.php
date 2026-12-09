@@ -18,7 +18,9 @@ use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HomeSettingController;
 use App\Http\Middleware\ResolveBookSlug;
+use App\Http\Controllers\Auth\GoogleController;
 
 /*
 |--------------------------------------------------------------------------
@@ -60,8 +62,47 @@ Route::get('/', function () {
 
     $activeVoucher = $activeVouchers->first();
 
-    return view('welcome', compact('popularBooks', 'newBooks', 'categories', 'activeVoucher', 'activeVouchers', 'totalBooks', 'totalUsers', 'testimonials'));
+    $publishers = class_exists(Book::class)
+        ? Book::whereNotNull('publisher')
+            ->where('publisher', '!=', '')
+            ->distinct()
+            ->orderBy('publisher')
+            ->take(11)
+            ->pluck('publisher')
+        : collect();
+
+    return view('welcome', compact('popularBooks', 'newBooks', 'categories', 'activeVoucher', 'activeVouchers', 'totalBooks', 'totalUsers', 'testimonials', 'publishers'));
 })->name('home');
+
+// Foto pengulas untuk beranda (publik; hanya melayani user yang sudah menulis ulasan)
+Route::get('/ulasan/foto/{id}', function ($id) {
+    // Hanya melayani foto pengguna yang pernah menulis ulasan
+    abort_unless(\App\Models\Review::where('user_id', $id)->exists(), 404);
+
+    $photo = \App\Models\UserPhoto::where('user_id', $id)->first();
+    abort_unless($photo, 404);
+
+    // Ambil isi base64 dari kolom 'path' (atau 'data' jika ada)
+    $payload = $photo->path ?: ($photo->data ?? null);
+    abort_unless($payload, 404);
+
+    // Hilangkan awalan data URL jika ada
+    $raw = preg_replace('#^data:[^;]+;base64,#', '', (string) $payload);
+    $bin = base64_decode($raw, true);
+    if ($bin === false) {
+        $bin = (string) $payload; // cadangan jika berupa binary mentah
+    }
+    abort_if($bin === '', 404);
+
+    // Deteksi MIME type secara otomatis
+    $finfo = new \finfo(FILEINFO_MIME_TYPE);
+    $mimeType = $finfo->buffer($bin) ?: 'image/jpeg';
+
+    return response($bin, 200, [
+        'Content-Type'  => $mimeType,
+        'Cache-Control' => 'public, max-age=86400',
+    ]);
+})->whereNumber('id')->name('reviewer.photo');
 
 // 2. Autentikasi (Login, Register, Logout)
 Route::get('/login', function () {
@@ -87,6 +128,9 @@ Route::post('/login', function (Request $request) {
     ])->onlyInput('email');
 });
 
+// Login / daftar dengan Google
+Route::get('/auth/google', [GoogleController::class, 'redirect'])->name('google.redirect');
+Route::get('/auth/google/callback', [GoogleController::class, 'callback'])->name('google.callback');
 Route::get('/register', function () {
     if (Auth::check()) {
         return redirect('/');
@@ -216,6 +260,22 @@ Route::get('/admin/transactions', function () {
     return view('admin.transactions', compact('todayIncome', 'monthIncome', 'totalIncome', 'transactions'));
 })->middleware(['auth', 'admin'])->name('admin.transactions.index');
 
+Route::delete('/admin/transactions/bulk-delete', function (Request $request) {
+    $validated = $request->validate([
+        'transaction_ids' => ['required', 'array', 'min:1'],
+        'transaction_ids.*' => ['required', 'integer', 'distinct', 'exists:transactions,id'],
+    ], [
+        'transaction_ids.required' => 'Pilih setidaknya satu transaksi untuk dihapus.',
+        'transaction_ids.min' => 'Pilih setidaknya satu transaksi untuk dihapus.',
+        'transaction_ids.*.exists' => 'Salah satu transaksi yang dipilih sudah tidak tersedia.',
+    ]);
+
+    $deletedCount = Transaction::whereIn('id', $validated['transaction_ids'])->delete();
+
+    return redirect()->route('admin.transactions.index')
+        ->with('success', "{$deletedCount} transaksi berhasil dihapus. Laporan pendapatan telah diperbarui.");
+})->middleware(['auth', 'admin'])->name('admin.transactions.bulk-delete');
+
 Route::get('/admin/transactions/export', function () {
     if (!Auth::check() || !Auth::user()->isAdmin()) {
         return redirect()->route('home');
@@ -268,6 +328,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/categories/ajax', [CategoryController::class, 'storeAjax'])->name('categories.store.ajax');
     Route::delete('/categories/{id}/ajax', [CategoryController::class, 'destroyAjax'])->name('categories.destroy.ajax');
     Route::get('/books/{id}/json', [BookController::class, 'getJsonData'])->name('books.json');
+
+    // Teks banner beranda
+    Route::get('/settings/home', [HomeSettingController::class, 'edit'])->name('settings.home');
+    Route::put('/settings/home', [HomeSettingController::class, 'update'])->name('settings.home.update');
 });
 
 // 3b. Admin - Manajemen Voucher
@@ -299,6 +363,7 @@ Route::post('/admin/vouchers', function (Request $request) {
         'scope' => 'required|in:all,specific',
         'books' => 'nullable|array',
         'usage_limit' => 'nullable|integer|min:1',
+        'per_user_limit' => 'nullable|integer|min:1',
         'expires_at' => 'nullable|date|after_or_equal:today',
     ], [
         'expires_at.after_or_equal' => 'Tanggal kadaluarsa tidak boleh sebelum tanggal hari ini.',
@@ -349,6 +414,7 @@ Route::put('/admin/vouchers/{id}', function (Request $request, $id) {
         'scope' => 'required|in:all,specific',
         'books' => 'nullable|array',
         'usage_limit' => 'nullable|integer|min:1',
+        'per_user_limit' => 'nullable|integer|min:1',
         'expires_at' => [
             'nullable',
             'date',
@@ -397,6 +463,7 @@ Route::delete('/admin/vouchers/{id}', function ($id) {
 
 // 4. Katalog Buku & Interaksi User (Reader & Transaksi)
 Route::get('/books', [BookController::class, 'index'])->name('books.index');
+Route::post('/books/penerbit', [BookController::class, 'filterByPublisher'])->name('books.filterPublisher');
 
 // Rute JSON untuk autocomplete search bar di navbar
 Route::get('/books/search-suggestions', [BookController::class, 'searchSuggestions'])->name('books.searchSuggestions');
@@ -404,21 +471,13 @@ Route::get('/books/search-suggestions', [BookController::class, 'searchSuggestio
 // Cover & PDF yang disimpan di database (tabel book_files)
 Route::get('/books/{id}/cover', [BookController::class, 'cover'])->name('books.cover');
 Route::get('/books/{id}/pdf', [BookController::class, 'pdf'])->name('books.pdf');
+Route::get('/books/{id}/preview-pdf', [BookController::class, 'previewPdf'])->name('books.previewPdf');
 
-// ---------------------------------------------------------------------------
-// Pembayaran Midtrans (semua ditangani PaymentController)
-// ---------------------------------------------------------------------------
-
-// Ambil Snap Token Midtrans (dipanggil AJAX sebelum popup pembayaran muncul)
+// Rute ambil Snap Token Midtrans (dipanggil AJAX sebelum popup pembayaran muncul)
 Route::post('/books/{id}/snap-token', [PaymentController::class, 'getSnapToken'])->middleware('auth')->name('payment.snapToken');
+Route::post('/books/{id}/claim-voucher', [PaymentController::class, 'claimWithVoucher'])->middleware('auth')->name('payment.claimVoucher');
 
-// Batalkan pesanan pending saat popup Snap ditutup sebelum memilih metode bayar
-Route::post('/books/{id}/payment/cancel', [PaymentController::class, 'cancelPendingOrder'])->middleware('auth')->name('payment.cancel');
-
-// Cek status pembayaran ke Midtrans (untuk pembayaran yang lunas setelah popup ditutup)
-Route::post('/books/{id}/check-payment', [PaymentController::class, 'checkPayment'])->middleware('auth')->name('books.checkPayment');
-
-// Callback redirect dari Midtrans setelah pembayaran selesai (finish/unfinish/error)
+// Rute callback dari Midtrans setelah pembayaran selesai (finish/unfinish/error)
 Route::get('/books/{id}/payment-callback', [PaymentController::class, 'paymentCallback'])->name('payment.callback');
 
 // Rute parameter dinamis diletakkan di bawah rute statis seperti /books/search-suggestions
@@ -433,6 +492,11 @@ Route::post('/books/{id}/buy', [BookController::class, 'processBuy'])->middlewar
 // Rute klaim buku gratis (user konfirmasi dulu, lalu buku masuk ke "Buku Saya" tanpa payment gateway)
 Route::post('/books/{id}/claim', [BookController::class, 'claim'])->middleware('auth')->name('books.claim');
 
+// Rute cek status pembayaran ke Midtrans (untuk pembayaran yang lunas setelah popup ditutup)
+Route::post('/books/{id}/check-payment', [BookController::class, 'checkPayment'])->middleware('auth')->name('books.checkPayment');
+
+// SEMENTARA - halaman diagnosa pembayaran. Hapus route ini kalau masalah sudah selesai.
+// Hanya aktif di environment "local" dan untuk user yang sedang login.
 // Rute Membaca E-Book Langsung di Website (Protected Reader)
 Route::get('/books/{id}/read', [UserController::class, 'readBook'])
     ->middleware(ResolveBookSlug::class . ':books.read')

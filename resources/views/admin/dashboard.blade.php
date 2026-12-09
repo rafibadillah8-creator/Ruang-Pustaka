@@ -53,6 +53,9 @@
     .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--rp-surface2); }
     .seg button { padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--rp-soft); transition: background-color .18s, color .18s; cursor: pointer; }
     .seg button[aria-pressed="true"] { background: var(--rp-surface); color: var(--rp-link); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    .seg .bs-period-link { display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--rp-soft); transition: background-color .18s, color .18s; }
+    .seg .bs-period-link[aria-current="page"] { background: var(--rp-surface); color: var(--rp-link); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    .bs-filter-input { min-height: 38px; border: 1px solid var(--rp-line); border-radius: 10px; padding: 6px 10px; background: var(--rp-surface); color: var(--rp-ink); font-size: 12px; }
     #avg-value { transition: opacity .15s ease, transform .15s ease; }
     #avg-value.is-swapping { opacity: 0; transform: translateY(4px); }
 
@@ -194,10 +197,60 @@
     </section>
 
     {{-- Buku terlaris --}}
+    @php $bestSellerFilter = $dashboard['best_sellers_filter']; @endphp
     <section aria-labelledby="bs-title" class="card space-y-4">
-        <div class="flex items-end justify-between">
-            <h2 id="bs-title" class="font-serif text-xl sm:text-2xl font-bold text-[var(--rp-ink)]">Buku terlaris</h2>
-            <p class="text-xs text-[var(--rp-soft)]">Berdasarkan jumlah terjual</p>
+        <div class="flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 id="bs-title" class="font-serif text-xl sm:text-2xl font-bold text-[var(--rp-ink)]">Buku terlaris</h2>
+                    <p class="text-xs text-[var(--rp-soft)] mt-1">{{ $bestSellerFilter['range_label'] }} · berdasarkan jumlah terjual</p>
+                </div>
+                <div class="seg" role="group" aria-label="Periode buku terlaris">
+                    @foreach (['daily' => 'Harian', 'weekly' => 'Mingguan', 'monthly' => 'Bulanan'] as $period => $label)
+                        <a class="bs-period-link" href="{{ route('admin.dashboard', ['sales_period' => $period]) }}"
+                           aria-current="{{ $bestSellerFilter['period'] === $period ? 'page' : 'false' }}">{{ $label }}</a>
+                    @endforeach
+                </div>
+            </div>
+
+            <form method="GET" action="{{ route('admin.dashboard') }}" class="flex flex-wrap items-end gap-3">
+                <input type="hidden" name="sales_period" value="{{ $bestSellerFilter['period'] }}">
+                @if ($bestSellerFilter['period'] === 'daily')
+                    <label class="grid gap-1 text-[11px] font-medium text-[var(--rp-soft)]">
+                        Dari tanggal
+                        <input class="bs-filter-input" type="date" name="start_date" required max="{{ now()->toDateString() }}"
+                               value="{{ $bestSellerFilter['start_date'] }}">
+                    </label>
+                    <label class="grid gap-1 text-[11px] font-medium text-[var(--rp-soft)]">
+                        Sampai tanggal
+                        <input class="bs-filter-input" type="date" name="end_date" required max="{{ now()->toDateString() }}"
+                               value="{{ $bestSellerFilter['end_date'] }}">
+                    </label>
+                @elseif ($bestSellerFilter['period'] === 'weekly')
+                    <label class="grid gap-1 text-[11px] font-medium text-[var(--rp-soft)]">
+                        Minggu di bulan ini
+                        <select class="bs-filter-input" name="week_start">
+                            @foreach ($bestSellerFilter['week_options'] as $week)
+                                <option value="{{ $week['value'] }}" @selected($bestSellerFilter['week_start'] === $week['value'])>{{ $week['label'] }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                @else
+                    <label class="grid gap-1 text-[11px] font-medium text-[var(--rp-soft)]">
+                        Bulan di tahun ini
+                        <select class="bs-filter-input" name="month">
+                            @foreach ($bestSellerFilter['month_options'] as $month)
+                                <option value="{{ $month['value'] }}" @selected($bestSellerFilter['month'] === $month['value'])>{{ $month['label'] }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                @endif
+                <button type="submit" class="rounded-xl bg-[var(--rp-link)] px-4 py-2.5 text-xs font-semibold text-white hover:opacity-90">Terapkan</button>
+            </form>
+
+            @if ($errors->any())
+                <p class="text-xs text-red-600" role="alert">{{ $errors->first() }}</p>
+            @endif
         </div>
         <ol class="border-t border-[var(--rp-line)] divide-y divide-[var(--rp-line)]">
             @forelse ($dashboard['best_sellers'] as $i => $b)
@@ -217,7 +270,7 @@
                     </div>
                 </li>
             @empty
-                <li class="py-12 text-center text-sm text-[var(--rp-soft)]">Belum ada penjualan.</li>
+                <li class="py-12 text-center text-sm text-[var(--rp-soft)]">Belum ada penjualan pada periode ini.</li>
             @endforelse
         </ol>
     </section>
