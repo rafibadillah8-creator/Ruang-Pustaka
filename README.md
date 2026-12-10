@@ -39,3 +39,4 @@ For local Laragon development, a `.test` URL is not reachable by Midtrans, so no
 To test notifications locally, expose the application through a secure public tunnel and configure the tunnel URL with `/api/midtrans/notification` in the Sandbox dashboard. Never use Sandbox keys in Production or commit keys to source control.
 
 When using ngrok for local notifications, set the Midtrans Sandbox Payment Notification URL to the active HTTPS ngrok URL followed by `/api/midtrans/notification`. Keep using the Laragon `.test` host in the browser. The application restricts ngrok-host requests to this notification endpoint; all other routes remain local. A free ngrok URL can change after restarting the tunnel, so update the Sandbox dashboard URL when it changes.
+I couldnt make all of this without claude help ❤️
